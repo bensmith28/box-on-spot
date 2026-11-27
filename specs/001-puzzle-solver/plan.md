@@ -36,6 +36,7 @@ Build a client-side puzzle solver web application with three components: a 2D gr
 - Max 100,000 states searched; unsolvable layouts reported within that bound
 - Touch-first UI: minimum 44x44px tap targets, gesture-friendly controls
 - Grid sizes: 5x5 minimum, 50x50 maximum
+- Implied perimeter walls are virtual boundaries (not stored in grid array); cells at row 0, row (rows-1), col 0, or col (cols-1) are treated as walls during validation and solving
 
 **Scale/Scope**: Single-user browser application; no multi-user or server-side state. Up to 50x50 grid, 10 boxes, 100,000 solver states.
 
@@ -81,14 +82,16 @@ src/
 │   ├── grid-builder/
 │   │   ├── Grid.js      # Grid state management, resize, tile placement
 │   │   ├── Palette.js   # Tile type selector (touch-friendly)
-│   │   ├── Validation.js # Real-time validation rules (FR-006)
+│   │   ├── Validation.js # Real-time validation rules (FR-006), includes flood fill reachability
 │   │   └── UndoRedo.js  # Undo/redo stack (≥50 levels, FR-020)
 │   ├── solver/
 │   │   ├── Solver.js    # BFS solver with short-circuit optimizations
 │   │   ├── State.js     # Puzzle state representation (player + boxes)
-│   │   └── Move.js      # Move encoding/direction logic
+│   │   ├── Move.js      # Move encoding/direction logic
+│   │   ├── Tile.js      # TileType enum and GridCell type
+│   │   └── Solution.js  # Solution model (layoutId, moves, states, solved, searchedStates)
 │   ├── display/
-│   │   ├── Renderer.js  # Grid rendering (canvas or DOM)
+│   │   ├── Renderer.js  # Grid rendering (CSS Grid DOM)
 │   │   └── Playback.js  # Solution playback controls (play/pause/step/reset)
 │   └── storage/
 │       └── LayoutStore.js # localStorage wrapper for SavedLayout (FR-014/015)

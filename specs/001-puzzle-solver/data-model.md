@@ -16,6 +16,12 @@ enum TileType {
 }
 ```
 
+## Coordinate Convention
+
+- **Internal representation**: All data models use 0-based (row, col) indexing.
+- **User-facing display**: Coordinates are displayed as 1-based (row, col) for readability.
+- **Worker protocol**: All postMessage payloads use 0-based indexing.
+
 ## GridCell
 
 A single cell in the puzzle grid.
@@ -28,6 +34,7 @@ A single cell in the puzzle grid.
 **Constraints**:
 - `type` must be one of the `TileType` enum values.
 - `explicit` is `false` for implied perimeter walls; `true` for user-placed walls.
+- For implied perimeter walls (row 0, row rows-1, col 0, col cols-1), `explicit` is `false` and the cell is treated as a wall during validation and solving.
 
 ## Layout
 
@@ -42,7 +49,7 @@ The complete puzzle configuration.
 | `gridSize` | `{ rows: number, cols: number }` | Grid dimensions (min 5x5, max 50x50) |
 | `grid` | `GridCell[][]` | 2D array of cells, indexed [row][col], 0-based |
 | `playerStart` | `{ row: number, col: number }` | Player sprite starting position (0-based) |
-| `boxStarts` | `{ row: number, col: number }[]` | Box sprite starting positions (0-based) |
+| `boxStarts` | `{ row: number, col: number }[]` | Box sprite starting positions (0-based); maximum 10 entries |
 | `boxEnds` | `{ row: number, col: number }[]` | Box goal/end positions (0-based) |
 | `history` | `LayoutSnapshot[]` | Undo/redo stack (≥50 levels) |
 

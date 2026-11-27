@@ -106,8 +106,8 @@ The user can name and save their layouts to persistent storage, then load any pr
   - No box start tile is in a corner (adjacent to walls on two sides, including implied perimeter walls)
 - **FR-007**: System MUST disable layout submission until all validation rules pass
 - **FR-008**: System MUST calculate the optimal (fewest moves) solution and return it as a sequence of moves
-- **FR-008b**: The puzzle has two kinds of moveable sprites: a player sprite and box sprites
-- **FR-008c**: At the start of solving, the player sprite is on the player start position tile, and one box sprite is on each box start position tile
+- **FR-008d**: The puzzle has two kinds of moveable sprites: a player sprite and box sprites
+- **FR-008e**: At the start of solving, the player sprite is on the player start position tile, and one box sprite is on each box start position tile
 - **FR-009**: System MUST allow the player to move up, down, left, or right onto empty (non-wall, non-box) tiles
 - **FR-010**: System MUST allow the player to push a single box onto an adjacent empty tile, moving both the player and box simultaneously
 - **FR-011**: System MUST NOT allow recursive pushes (a player cannot push a box into another box)
@@ -121,6 +121,7 @@ The user can name and save their layouts to persistent storage, then load any pr
 - **FR-019**: If the solver exceeds a fixed state search limit (100,000 states) without finding a solution, it MUST report the layout as unsolvable within that limit
 - **FR-020**: System MUST support undo/redo of tile placements with a stack of at least 50 levels
 - **FR-021**: System MUST allow tile placement via click-to-place with a selected tile type from a palette
+- **FR-022**: System MUST limit layouts to a maximum of 10 box start tiles and reject layouts exceeding this limit.
 
 ### Key Entities
 

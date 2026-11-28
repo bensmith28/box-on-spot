@@ -11,9 +11,9 @@
     "test:coverage": "vitest --coverage"
   },
   "devDependencies": {
-    "vite": "^5.4.0",
-    "vitest": "^1.6.0",
-    "@vitest/coverage-v8": "^1.6.0"
+    "@vitest/coverage-v8": "^3.2.7",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
   },
   "engines": {
     "node": ">=18.0.0"

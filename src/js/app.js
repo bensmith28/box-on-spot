@@ -241,7 +241,7 @@ function handleSubmit() {
       playerStart: layout.playerStart,
       boxStarts: layout.boxStarts,
       boxEnds: layout.boxEnds,
-      maxStates: 100000,
+      maxStates: 1000000,
     },
   });
 }

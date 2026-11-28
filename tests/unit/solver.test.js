@@ -142,7 +142,7 @@ describe('solvePuzzle', () => {
     });
 
     const solution = solvePuzzle(layout);
-    expect(solution.searchedStates).toBeLessThanOrEqual(100000);
+    expect(solution.searchedStates).toBeLessThanOrEqual(1000000);
   });
 
   it('should handle zero boxes (trivial case)', () => {

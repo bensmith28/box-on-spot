@@ -7,7 +7,7 @@ import { createGameState, getCanonicalKey, isSolved as checkIsSolved } from './S
 import { createMove, createNullMove } from './Move.js';
 import { createSolution, createUnsolvableSolution } from './Solution.js';
 
-const MAX_STATES = 100000;
+const MAX_STATES = 1000000;
 
 /**
  * BFS solver for the puzzle.

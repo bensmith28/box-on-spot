@@ -24,7 +24,7 @@ interface SolveRequest {
   // Box end/goal positions (0-based)
   boxEnds: { row: number; col: number }[];
   // Maximum states to search
-  maxStates: number; // default: 100000
+  maxStates: number; // default: 1000000
 }
 ```
 

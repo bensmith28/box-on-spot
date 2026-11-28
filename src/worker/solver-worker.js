@@ -14,7 +14,7 @@ self.onmessage = function (event) {
 
   if (type === 'solve-request') {
     try {
-      const { gridSize, grid, playerStart, boxStarts, boxEnds, maxStates = 100000 } = payload;
+      const { gridSize, grid, playerStart, boxStarts, boxEnds, maxStates = 1000000 } = payload;
 
       // Create a temporary layout for the solver
       const layout = createLayout({

@@ -10,6 +10,7 @@ import { createGridRenderer } from './display/Renderer.js';
 import { createPlayback } from './display/Playback.js';
 import { createLayoutStore } from './storage/LayoutStore.js';
 
+
 // State
 let gridBuilder;
 let palette;
@@ -220,7 +221,8 @@ function handleSubmit() {
 
   // Initialize worker if needed
   if (!solverWorker) {
-    solverWorker = new Worker('./worker/solver-worker.js');
+    const workerUrl = new URL('../worker/solver-worker.js', import.meta.url);
+    solverWorker = new Worker(workerUrl, { type: 'module' });
     solverWorker.onmessage = handleSolveResult;
     solverWorker.onerror = handleSolveError;
   }

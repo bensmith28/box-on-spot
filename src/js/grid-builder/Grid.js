@@ -21,7 +21,7 @@ export function createGridBuilder(initialSize = { rows: 15, cols: 15 }) {
     id: generateId(),
     gridSize: { rows, cols },
     grid: createEmptyGrid(rows, cols),
-    playerStart: { row: Math.floor(rows / 2), col: Math.floor(cols / 2) },
+    playerStart: null,
     boxStarts: [],
     boxEnds: [],
   });
@@ -190,7 +190,7 @@ export function createGridBuilder(initialSize = { rows: 15, cols: 15 }) {
       undoRedo.pushSnapshot(this.layout);
 
       this.layout.grid = createEmptyGrid(rows, cols);
-      this.layout.playerStart = { row: Math.floor(rows / 2), col: Math.floor(cols / 2) };
+      this.layout.playerStart = null;
       this.layout.boxStarts = [];
       this.layout.boxEnds = [];
       this.layout.updatedAt = Date.now();

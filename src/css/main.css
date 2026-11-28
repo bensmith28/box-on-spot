@@ -284,17 +284,17 @@ header h1 {
 
 #solution-grid-container .grid-cell[data-sprite="player"]::after {
   content: '👤';
-  font-size: inherit;
+  font-size: clamp(1rem, 12vmin, 4rem);
 }
 
 #solution-grid-container .grid-cell[data-sprite="box"]::after {
   content: '📦';
-  font-size: inherit;
+  font-size: clamp(1rem, 12vmin, 4rem);
 }
 
 #solution-grid-container .grid-cell[data-sprite="box-on-goal"]::after {
   content: '✅';
-  font-size: inherit;
+  font-size: clamp(1rem, 12vmin, 4rem);
 }
 
 /* Validation Panel */

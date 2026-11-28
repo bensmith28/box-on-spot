@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
+  <meta name="description" content="Box on Spot - A puzzle solver for sliding box puzzles">
+  <title>Box on Spot — Puzzle Solver</title>
+  <link rel="stylesheet" href="./css/main.css">
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>Box on Spot</h1>
+      <nav id="view-nav">
+        <button id="btn-builder" class="nav-btn active" aria-label="Layout Builder">Builder</button>
+        <button id="btn-solution" class="nav-btn" aria-label="Solution Display" disabled>Solution</button>
+      </nav>
+    </header>
+
+    <!-- Layout Builder View -->
+    <main id="view-builder" class="view active">
+      <section class="builder-layout">
+        <!-- Palette -->
+        <aside class="palette" role="toolbar" aria-label="Tile Palette">
+          <h2>Tile Palette</h2>
+          <div class="palette-buttons">
+            <button class="palette-btn" data-tile-type="empty" aria-label="Empty floor tile" title="Empty Floor">
+              <span class="palette-icon" aria-hidden="true">⬜</span>
+              <span class="palette-label">Empty</span>
+            </button>
+            <button class="palette-btn" data-tile-type="wall" aria-label="Wall tile" title="Wall">
+              <span class="palette-icon" aria-hidden="true">🟫</span>
+              <span class="palette-label">Wall</span>
+            </button>
+            <button class="palette-btn" data-tile-type="box_start" aria-label="Box start tile" title="Box Start">
+              <span class="palette-icon" aria-hidden="true">📦</span>
+              <span class="palette-label">Box Start</span>
+            </button>
+            <button class="palette-btn" data-tile-type="box_end" aria-label="Box end tile" title="Box End">
+              <span class="palette-icon" aria-hidden="true">🎯</span>
+              <span class="palette-label">Box End</span>
+            </button>
+            <button class="palette-btn" data-tile-type="player_start" aria-label="Player start tile" title="Player Start">
+              <span class="palette-icon" aria-hidden="true">👤</span>
+              <span class="palette-label">Player</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- Grid -->
+        <section class="grid-section">
+          <div class="grid-controls">
+            <label for="grid-rows">Rows:</label>
+            <input type="number" id="grid-rows" min="5" max="50" value="15" aria-label="Grid rows">
+            <label for="grid-cols">Cols:</label>
+            <input type="number" id="grid-cols" min="5" max="50" value="15" aria-label="Grid columns">
+            <button id="btn-resize" class="btn-secondary" aria-label="Resize grid">Apply Size</button>
+          </div>
+          <div id="grid-container" class="grid-container" role="grid" aria-label="Puzzle grid" tabindex="0"></div>
+        </section>
+
+        <!-- Validation Panel -->
+        <aside class="validation-panel" aria-label="Validation Status">
+          <h2>Validation</h2>
+          <ul id="validation-rules">
+            <li class="rule" data-rule="player-count"><span class="rule-icon">⏳</span> Exactly one player start</li>
+            <li class="rule" data-rule="box-count"><span class="rule-icon">⏳</span> At least one box start</li>
+            <li class="rule" data-rule="box-end-count"><span class="rule-icon">⏳</span> Equal box start and end counts</li>
+            <li class="rule" data-rule="reachability"><span class="rule-icon">⏳</span> Player can reach all non-wall tiles</li>
+            <li class="rule" data-rule="corner-box"><span class="rule-icon">⏳</span> No box in a corner</li>
+          </ul>
+          <div class="validation-summary">
+            <span id="validation-status">⏳ Check validation rules</span>
+          </div>
+        </aside>
+      </section>
+
+      <!-- Save/Load Section -->
+      <section class="save-load-section">
+        <h2>Saved Layouts</h2>
+        <div class="save-controls">
+          <input type="text" id="layout-name" placeholder="Layout name" aria-label="Layout name">
+          <button id="btn-save" class="btn-primary" aria-label="Save layout">Save Layout</button>
+        </div>
+        <ul id="saved-layouts-list" class="saved-layouts-list" aria-label="Saved layouts"></ul>
+      </section>
+
+      <!-- Action Buttons -->
+      <section class="actions">
+        <button id="btn-submit" class="btn-primary btn-solve" disabled aria-label="Submit puzzle for solving">Solve Puzzle</button>
+        <button id="btn-reset" class="btn-secondary" aria-label="Reset grid">Reset Grid</button>
+      </section>
+    </main>
+
+    <!-- Solution Display View -->
+    <main id="view-solution" class="view">
+      <section class="solution-layout">
+        <div class="solution-info">
+          <h2>Solution</h2>
+          <p id="solution-status">Loading...</p>
+          <p id="solution-stats"></p>
+        </div>
+        <div id="solution-grid-container" class="grid-container" role="grid" aria-label="Solution grid" tabindex="0"></div>
+        <div class="playback-controls" role="toolbar" aria-label="Playback controls">
+          <button id="btn-play" class="btn-control" aria-label="Play solution" disabled>▶ Play</button>
+          <button id="btn-pause" class="btn-control" aria-label="Pause solution" disabled>⏸ Pause</button>
+          <button id="btn-step-forward" class="btn-control" aria-label="Step forward" disabled>⏭ Step</button>
+          <button id="btn-step-back" class="btn-control" aria-label="Step backward" disabled>⏮ Back</button>
+          <button id="btn-reset-solution" class="btn-control" aria-label="Reset solution" disabled>⏹ Reset</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="modal-reset" class="modal" role="dialog" aria-labelledby="modal-reset-title" aria-hidden="true">
+    <div class="modal-content">
+      <h2 id="modal-reset-title">Reset Grid?</h2>
+      <p>This will remove all unsaved changes. Are you sure?</p>
+      <div class="modal-actions">
+        <button id="btn-cancel-reset" class="btn-secondary">Cancel</button>
+        <button id="btn-confirm-reset" class="btn-primary">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

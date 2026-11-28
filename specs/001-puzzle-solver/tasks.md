@@ -16,25 +16,25 @@ MVP-first incremental delivery:
 
 ## Phase 1: Setup — Project Initialization
 
-- [ ] T001 Create project root files: package.json (ES modules, type: module), tsconfig.json (ES2020 target, strict mode), vite.config.js (ESM build for Cloudflare Pages)
-- [ ] T002 [P] Create directory structure: src/js/grid-builder/, src/js/solver/, src/js/display/, src/js/storage/, src/worker/, src/css/, tests/unit/, tests/integration/
-- [ ] T003 [P] Create src/index.html with single HTML entry point (grid container, palette, validation panel, solution display areas)
-- [ ] T004 [P] Create src/css/main.css with touch-first design system (44px+ tap targets, CSS Grid for layout, touch-action: manipulation on grid, responsive breakpoints for 320px+ and 768px+)
-- [ ] T005 Create vite.config.js configured for ES module output, dev server on port 5173, HMR enabled
-- [ ] T006 Add scripts to package.json: dev, build, test, test:coverage
-- [ ] T007 Create .gitignore for node_modules/, dist/, .vite/, coverage/
+- [X] T001 Create project root files: package.json (ES modules, type: module), tsconfig.json (ES2020 target, strict mode), vite.config.js (ESM build for Cloudflare Pages)
+- [X] T002 [P] Create directory structure: src/js/grid-builder/, src/js/solver/, src/js/display/, src/js/storage/, src/worker/, src/css/, tests/unit/, tests/integration/
+- [X] T003 [P] Create src/index.html with single HTML entry point (grid container, palette, validation panel, solution display areas)
+- [X] T004 [P] Create src/css/main.css with touch-first design system (44px+ tap targets, CSS Grid for layout, touch-action: manipulation on grid, responsive breakpoints for 320px+ and 768px+)
+- [X] T005 Create vite.config.js configured for ES module output, dev server on port 5173, HMR enabled
+- [X] T006 Add scripts to package.json: dev, build, test, test:coverage
+- [X] T007 Create .gitignore for node_modules/, dist/, .vite/, coverage/
 
 ## Phase 2: Foundational — Blocking Prerequisites
 
-- [ ] T008 Define TileType enum and GridCell type in src/js/solver/Tile.js (enum values: empty, wall, box_start, box_end, player_start) per data-model.md TileCell.type
-- [ ] T009 Implement Layout model in src/js/solver/Layout.js with gridSize (rows/cols, min 5x5, max 50x50), grid (GridCell[][]), playerStart, boxStarts[], boxEnds[] per data-model.md Layout
-- [ ] T010 Implement GameState model in src/js/solver/State.js with player position and sorted boxes array (lexicographic sort for BFS deduplication key) per data-model.md GameState
-- [ ] T011 Implement Move model in src/js/solver/Move.js with direction ('up'|'down'|'left'|'right'), from, to, pushedBox, boxTo per data-model.md Move
-- [ ] T012 Implement Solution model in src/js/solver/Solution.js with layoutId, moves[], moveCount, states[], solved, searchedStates per data-model.md Solution
-- [ ] T013 Implement SavedLayout model in src/js/storage/LayoutStore.js with id, name, createdAt, updatedAt, layout fields; localStorage key 'boxOnSpot:savedLayouts' per data-model.md SavedLayout
-- [ ] T014 Implement LayoutSnapshot model in src/js/grid-builder/UndoRedo.js for undo/redo stack (≥50 levels, stores gridSize, grid, playerStart, boxStarts, boxEnds) per data-model.md LayoutSnapshot
-- [ ] T015 Implement validation rules in src/js/grid-builder/Validation.js: exactly one player start, at least one box start, equal box start/end counts, player reachability (flood fill), no box in corner — per data-model.md Layout constraints
-- [ ] T016 Create solver-worker.js entry point in src/worker/solver-worker.js implementing postMessage protocol (receive "solve-request", send "solve-result") per contracts/solver-api.md
+- [X] T008 Define TileType enum and GridCell type in src/js/solver/Tile.js (enum values: empty, wall, box_start, box_end, player_start) per data-model.md TileCell.type
+- [X] T009 Implement Layout model in src/js/solver/Layout.js with gridSize (rows/cols, min 5x5, max 50x50), grid (GridCell[][]), playerStart, boxStarts[], boxEnds[] per data-model.md Layout
+- [X] T010 Implement GameState model in src/js/solver/State.js with player position and sorted boxes array (lexicographic sort for BFS deduplication key) per data-model.md GameState
+- [X] T011 Implement Move model in src/js/solver/Move.js with direction ('up'|'down'|'left'|'right'), from, to, pushedBox, boxTo per data-model.md Move
+- [X] T012 Implement Solution model in src/js/solver/Solution.js with layoutId, moves[], moveCount, states[], solved, searchedStates per data-model.md Solution
+- [X] T013 Implement SavedLayout model in src/js/storage/LayoutStore.js with id, name, createdAt, updatedAt, layout fields; localStorage key 'boxOnSpot:savedLayouts' per data-model.md SavedLayout
+- [X] T014 Implement LayoutSnapshot model in src/js/grid-builder/UndoRedo.js for undo/redo stack (≥50 levels, stores gridSize, grid, playerStart, boxStarts, boxEnds) per data-model.md LayoutSnapshot
+- [X] T015 Implement validation rules in src/js/grid-builder/Validation.js: exactly one player start, at least one box start, equal box start/end counts, player reachability (flood fill), no box in corner — per data-model.md Layout constraints
+- [X] T016 Create solver-worker.js entry point in src/worker/solver-worker.js implementing postMessage protocol (receive "solve-request", send "solve-result") per contracts/solver-api.md
 
 ## Phase 3: US1 — Design a Puzzle Layout (P1)
 
@@ -44,14 +44,14 @@ MVP-first incremental delivery:
 
 **Parallel Execution**: T017, T018, T020 can be done in parallel (different files, no cross-dependencies).
 
-- [ ] T017 [P] [US1] Implement Grid.js class in src/js/grid-builder/Grid.js: grid state management, resize (expand/shrink 5x5 to 50x50), tile placement, implied perimeter wall handling, tile preservation on resize per data-model.md GridCell
-- [ ] T018 [P] [US1] Implement Palette.js in src/js/grid-builder/Palette.js: tile type selector with 5 tile types (empty floor, wall, box start, box end, player start), touch-friendly min 44x44px buttons, active state indicator
-- [ ] T019 [US1] Implement grid rendering in src/js/display/Renderer.js: CSS Grid-based DOM rendering with data attributes for cell types, touch-action: none on grid container, responsive cell sizing
-- [ ] T020 [P] [US1] Implement UndoRedo.js in src/js/grid-builder/UndoRedo.js: undo/redo stack with ≥50 levels, push snapshot on each tile placement, restore from snapshot per data-model.md LayoutSnapshot
-- [ ] T021 [US1] Wire validation panel in index.html: display real-time validation status for each rule (player count, box count, box end count, reachability, corner-box), enable/disable submit button based on all rules passing
-- [ ] T022 [US1] Implement grid builder UI integration in src/js/app.js: connect palette selection to grid click-to-place, handle grid resize controls
-- [ ] T023 [US1] Implement reset confirmation dialog in src/js/app.js: show confirmation modal with warning about losing unsaved progress, handle cancel/confirm per FR-016
-- [ ] T024 [US1] Add tile placement interaction: click-to-place with selected tile type from palette, prevent overlapping tiles on same position, update validation panel on each placement per FR-021
+- [X] T017 [P] [US1] Implement Grid.js class in src/js/grid-builder/Grid.js: grid state management, resize (expand/shrink 5x5 to 50x50), tile placement, implied perimeter wall handling, tile preservation on resize per data-model.md GridCell
+- [X] T018 [P] [US1] Implement Palette.js in src/js/grid-builder/Palette.js: tile type selector with 5 tile types (empty floor, wall, box start, box end, player start), touch-friendly min 44x44px buttons, active state indicator
+- [X] T019 [US1] Implement grid rendering in src/js/display/Renderer.js: CSS Grid-based DOM rendering with data attributes for cell types, touch-action: none on grid container, responsive cell sizing
+- [X] T020 [P] [US1] Implement UndoRedo.js in src/js/grid-builder/UndoRedo.js: undo/redo stack with ≥50 levels, push snapshot on each tile placement, restore from snapshot per data-model.md LayoutSnapshot
+- [X] T021 [US1] Wire validation panel in index.html: display real-time validation status for each rule (player count, box count, box end count, reachability, corner-box), enable/disable submit button based on all rules passing
+- [X] T022 [US1] Implement grid builder UI integration in src/js/app.js: connect palette selection to grid click-to-place, handle grid resize controls
+- [X] T023 [US1] Implement reset confirmation dialog in src/js/app.js: show confirmation modal with warning about losing unsaved progress, handle cancel/confirm per FR-016
+- [X] T024 [US1] Add tile placement interaction: click-to-place with selected tile type from palette, prevent overlapping tiles on same position, update validation panel on each placement per FR-021
 
 ## Phase 4: US2 — Solve a Puzzle Layout (P1)
 
@@ -61,11 +61,11 @@ MVP-first incremental delivery:
 
 **Parallel Execution**: T025, T026, T027 can be done in parallel (different files, no cross-dependencies).
 
-- [ ] T025 [P] [US2] Implement BFS Solver in src/js/solver/Solver.js: BFS algorithm with corner-box stuck detection (box in corner not on boxEnd → discard), sprite-position deduplication via (player + sorted boxes) tuple key, 100,000 state limit per research.md Decision 3
-- [ ] T026 [P] [US2] Implement solver-worker.js in src/worker/solver-worker.js: postMessage handler for "solve-request" (gridSize, grid, playerStart, boxStarts, boxEnds, maxStates), BFS execution, "solve-result" response (solved, searchedStates, solution with initialState/finalState/moves/states, error) per contracts/solver-api.md
-- [ ] T027 [P] [US2] Implement Solver integration in src/js/app.js: send layout to worker via postMessage, handle solve-result, display solution count and "unsolvable" message per FR-019, transition to solution display view per FR-017
-- [ ] T028 [US2] Implement solved-state check: all boxes on boxEnd positions per data-model.md State Transition: Solved Check
-- [ ] T029 [US2] Add corner-box validation in Validation.js: detect box start tiles adjacent to walls on two sides (including implied perimeter) per data-model.md Layout constraints
+- [X] T025 [P] [US2] Implement BFS Solver in src/js/solver/Solver.js: BFS algorithm with corner-box stuck detection (box in corner not on boxEnd → discard), sprite-position deduplication via (player + sorted boxes) tuple key, 100,000 state limit per research.md Decision 3
+- [X] T026 [P] [US2] Implement solver-worker.js in src/worker/solver-worker.js: postMessage handler for "solve-request" (gridSize, grid, playerStart, boxStarts, boxEnds, maxStates), BFS execution, "solve-result" response (solved, searchedStates, solution with initialState/finalState/moves/states, error) per contracts/solver-api.md
+- [X] T027 [P] [US2] Implement Solver integration in src/js/app.js: send layout to worker via postMessage, handle solve-result, display solution count and "unsolvable" message per FR-019, transition to solution display view per FR-017
+- [X] T028 [US2] Implement solved-state check: all boxes on boxEnd positions per data-model.md State Transition: Solved Check
+- [X] T029 [US2] Add corner-box validation in Validation.js: detect box start tiles adjacent to walls on two sides (including implied perimeter) per data-model.md Layout constraints
 
 ## Phase 5: US3 — Explore a Solution (P2)
 
@@ -75,10 +75,10 @@ MVP-first incremental delivery:
 
 **Parallel Execution**: T030, T031 can be done in parallel.
 
-- [ ] T030 [P] [US3] Implement Playback controls in src/js/display/Playback.js: play (0.5s intervals), pause, step forward, step backward, reset to initial state, toggle play/pause button per FR-012 and FR-013
-- [ ] T031 [P] [US3] Implement solution display rendering in src/js/display/Renderer.js: render player sprite and box sprites on grid, update cells on each playback step, render initial puzzle state and each intermediate GameState per data-model.md GameState
-- [ ] T032 [US3] Wire solution display view in src/js/app.js: transition from builder to solution display after solve, add "return to builder" navigation per FR-017, display move count and solution status
-- [ ] T033 [US3] Add touch-friendly playback controls: min 44px tall buttons, adequate spacing to prevent accidental taps, no hover-dependent interactions per research.md Decision 7
+- [X] T030 [P] [US3] Implement Playback controls in src/js/display/Playback.js: play (0.5s intervals), pause, step forward, step backward, reset to initial state, toggle play/pause button per FR-012 and FR-013
+- [X] T031 [P] [US3] Implement solution display rendering in src/js/display/Renderer.js: render player sprite and box sprites on grid, update cells on each playback step, render initial puzzle state and each intermediate GameState per data-model.md GameState
+- [X] T032 [US3] Wire solution display view in src/js/app.js: transition from builder to solution display after solve, add "return to builder" navigation per FR-017, display move count and solution status
+- [X] T033 [US3] Add touch-friendly playback controls: min 44px tall buttons, adequate spacing to prevent accidental taps, no hover-dependent interactions per research.md Decision 7
 
 ## Phase 6: US4 — Manage Saved Layouts (P3)
 
@@ -86,22 +86,22 @@ MVP-first incremental delivery:
 
 **Independent Test**: A user can save a layout with a name, reload the page, and load that saved layout back into the builder.
 
-- [ ] T034 Implement LayoutStore in src/js/storage/LayoutStore.js: save layout with user-assigned name, load saved layouts from localStorage key 'boxOnSpot:savedLayouts' per data-model.md SavedLayout
-- [ ] T035 Implement save layout UI: name input field, save button, saved layouts list in index.html, load button for each saved entry
-- [ ] T036 Implement load layout flow: restore grid state from SavedLayout (gridSize, grid, playerStart, boxStarts, boxEnds), re-render grid, update validation panel
-- [ ] T037 Implement layout metadata: generate UUID/timestamp-based id, set createdAt/updatedAt timestamps per data-model.md Layout
-- [ ] T038 [US4] Verify save/load fidelity: create a layout, save it, load it, and programmatically verify all grid cells, playerStart, boxStarts, and boxEnds match the original with 100% fidelity per SC-004
+- [X] T034 Implement LayoutStore in src/js/storage/LayoutStore.js: save layout with user-assigned name, load saved layouts from localStorage key 'boxOnSpot:savedLayouts' per data-model.md SavedLayout
+- [X] T035 Implement save layout UI: name input field, save button, saved layouts list in index.html, load button for each saved entry
+- [X] T036 Implement load layout flow: restore grid state from SavedLayout (gridSize, grid, playerStart, boxStarts, boxEnds), re-render grid, update validation panel
+- [X] T037 Implement layout metadata: generate UUID/timestamp-based id, set createdAt/updatedAt timestamps per data-model.md Layout
+- [X] T038 [US4] Verify save/load fidelity: create a layout, save it, load it, and programmatically verify all grid cells, playerStart, boxStarts, and boxEnds match the original with 100% fidelity per SC-004
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T039 Add edge case handling: zero boxes (trivial solution), grid shrinks discarding out-of-bounds tiles, tile preservation on grid resize per spec.md Edge Cases
-- [ ] T040 Add responsive design refinements: phone layout (320px+), tablet layout (768px+), ensure all tap targets ≥44px per quickstart.md Touch Device Testing Checklist
-- [ ] T041 Implement error boundaries: graceful handling of localStorage quota exceeded, invalid saved layout data recovery per data-model.md SavedLayout
-- [ ] T042 Add performance monitoring: track solver search time, state count, solution move count for debugging per data-model.md Solution.searchedStates
-- [ ] T043 Add accessibility improvements: keyboard navigation for palette, ARIA labels for grid cells, focus indicators for touch device fallback
-- [ ] T044 Implement solver performance validation: test BFS completes within 30 seconds for 20x20 grid with 10 boxes; verify 100,000 state limit enforcement per SC-002 and FR-019
-- [ ] T045 Verify grid resize performance: expand from 15x15 to 50x50 and shrink back; verify operation completes instantly (<10ms) with no visual glitches or data loss per SC-005
-- [ ] T046 Document UX validation approach for SC-001 (5-min layout creation) and SC-003 (95% playback success): define test protocol, success criteria, and manual testing checklist
+- [X] T039 Add edge case handling: zero boxes (trivial solution), grid shrinks discarding out-of-bounds tiles, tile preservation on grid resize per spec.md Edge Cases
+- [X] T040 Add responsive design refinements: phone layout (320px+), tablet layout (768px+), ensure all tap targets ≥44px per quickstart.md Touch Device Testing Checklist
+- [X] T041 Implement error boundaries: graceful handling of localStorage quota exceeded, invalid saved layout data recovery per data-model.md SavedLayout
+- [X] T042 Add performance monitoring: track solver search time, state count, solution move count for debugging per data-model.md Solution.searchedStates
+- [X] T043 Add accessibility improvements: keyboard navigation for palette, ARIA labels for grid cells, focus indicators for touch device fallback
+- [X] T044 Implement solver performance validation: test BFS completes within 30 seconds for 20x20 grid with 10 boxes; verify 100,000 state limit enforcement per SC-002 and FR-019
+- [X] T045 Verify grid resize performance: expand from 15x15 to 50x50 and shrink back; verify operation completes instantly (<10ms) with no visual glitches or data loss per SC-005
+- [X] T046 Document UX validation approach for SC-001 (5-min layout creation) and SC-003 (95% playback success): define test protocol, success criteria, and manual testing checklist
 
 ---
 

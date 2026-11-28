@@ -226,7 +226,10 @@ header h1 {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  width: 100%;
+  min-width: 280px;
   max-width: 100%;
+  min-height: 280px;
   overflow: auto;
 }
 

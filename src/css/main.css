@@ -219,8 +219,8 @@ header h1 {
 
 .grid-container {
   display: grid;
-  gap: var(--grid-gap);
-  background-color: var(--color-border);
+  gap: 1px;
+  background-color: var(--color-bg);
   border: 2px solid var(--color-border);
   border-radius: var(--border-radius);
   touch-action: none;
@@ -243,7 +243,6 @@ header h1 {
   cursor: pointer;
   transition: background-color 0.1s;
   touch-action: manipulation;
-  border: none;
   outline: none;
 }
 
@@ -641,12 +640,6 @@ header h1 {
 
   .btn-solve {
     width: 100%;
-  }
-}
-
-@media (min-width: 768px) {
-  .builder-layout {
-    grid-template-columns: 200px 1fr 220px;
   }
 }
 

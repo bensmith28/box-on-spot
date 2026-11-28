@@ -11,6 +11,16 @@ import { TileType, isWall } from '../solver/Tile.js';
  */
 export function createGridRenderer(containerId, gridSize) {
   const container = document.getElementById(containerId);
+  let focusedCell = null;
+
+  /**
+   * Update tabindex on the focused cell.
+   */
+  function updateRovingTabindex() {
+    if (focusedCell) {
+      focusedCell.setAttribute('tabindex', focusedCell === document.activeElement ? '0' : '-1');
+    }
+  }
 
   /**
    * Render the grid with the given cells.
@@ -31,7 +41,7 @@ export function createGridRenderer(containerId, gridSize) {
         const cell = document.createElement('div');
         cell.className = 'grid-cell';
         cell.setAttribute('role', 'gridcell');
-        cell.setAttribute('tabindex', '0');
+        cell.setAttribute('tabindex', '-1');
         cell.dataset.row = r;
         cell.dataset.col = c;
 
@@ -50,6 +60,22 @@ export function createGridRenderer(containerId, gridSize) {
           const onGoal = boxEndPositions && boxEndPositions.some(e => e.row === r && e.col === c);
           cell.dataset.sprite = onGoal ? 'box-on-goal' : 'box';
         }
+
+        // Track focus for roving tabindex
+        cell.addEventListener('focus', () => {
+          if (focusedCell) {
+            focusedCell.setAttribute('tabindex', '-1');
+          }
+          focusedCell = cell;
+          cell.setAttribute('tabindex', '0');
+        });
+
+        cell.addEventListener('blur', () => {
+          if (focusedCell === cell) {
+            cell.setAttribute('tabindex', '-1');
+            focusedCell = null;
+          }
+        });
 
         container.appendChild(cell);
       }

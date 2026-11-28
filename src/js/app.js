@@ -487,12 +487,7 @@ function escapeHtml(str) {
 }
 
 // Wire grid interaction
-document.getElementById('grid-container').addEventListener('click', handleGridInteraction);
-document.getElementById('grid-container').addEventListener('touchend', (e) => {
-  // Prevent default to avoid double-fire with click
-  e.preventDefault();
-  handleGridInteraction(e);
-});
+document.getElementById('grid-container').addEventListener('pointerup', handleGridInteraction);
 
 // Initialize
 init();

@@ -101,7 +101,10 @@ function wireEvents() {
   btnPause.addEventListener('click', () => playback?.pause());
   btnStepForward.addEventListener('click', () => playback?.stepForward());
   btnStepBack.addEventListener('click', () => playback?.stepBack());
-  btnResetSolution.addEventListener('click', () => playback?.reset());
+  btnResetSolution.addEventListener('click', () => {
+    playback?.reset();
+    enablePlaybackControls();
+  });
 
   // Keyboard support for grid
   document.getElementById('grid-container').addEventListener('keydown', handleGridKeydown);

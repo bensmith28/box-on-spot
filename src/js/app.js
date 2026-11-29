@@ -230,9 +230,21 @@ function handleSubmit() {
     solverWorker.onerror = handleSolveError;
   }
 
-  // Show loading state
+  // Clear stale solution display from any previous solve
+  solutionRenderer.clear();
   solutionStatus.textContent = 'Solving...';
   solutionStats.textContent = '';
+
+  if (playback) {
+    playback.destroy();
+    playback = null;
+  }
+  btnPlay.disabled = true;
+  btnPause.disabled = true;
+  btnStepForward.disabled = true;
+  btnStepBack.disabled = true;
+  btnResetSolution.disabled = true;
+
   switchView('solution');
   disablePlaybackControls();
 

@@ -23,8 +23,6 @@ let playback = null;
 let solverWorker = null;
 let currentSolution = null;
 let currentView = 'builder';
-let solutionCache = null;
-let cacheList = null;
 
 // DOM elements
 const btnBuilder = document.getElementById('btn-builder');

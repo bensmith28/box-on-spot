@@ -70,7 +70,8 @@ src/
 │   └── cache-eviction.ts       # LRU eviction logic
 ├── components/
 │   └── solution-view/
-│       └── SolutionView.tsx    # Auto-load cached solution on mount
+│       ├── SolutionView.tsx    # Auto-load cached solution on mount
+│       └── CacheList.tsx       # Cache list display and management (sub-component of SolutionView)
 └── services/
     └── layout-service.ts       # Integration: save/delete triggers cache updates
 

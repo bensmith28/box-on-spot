@@ -82,6 +82,7 @@ The in-memory representation of the active cache.
 
 - Current version: `1`
 - On version mismatch during read, the cache detects incompatible entries and selectively invalidates them with user notification.
+- **Compatibility rules**: Entries with a matching major version (e.g., current 1.x vs stored 1.x) are forward-compatible and retained. Entries with a different major version are incompatible and are selectively invalidated with user notification.
 
 ## Relationships
 

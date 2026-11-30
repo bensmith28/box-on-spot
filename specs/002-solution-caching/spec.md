@@ -28,7 +28,7 @@
 
 ### User Story 1 - View Previously Solved Layouts (Priority: P1)
 
-The user can see a list of their most recently solved layouts and reload the cached solution for any of them without recomputing. This saves time and avoids redundant solver work.
+The user can see a list of their most recently solved layouts and reload the cached solution for any of them **with a load time of <100ms** without recomputing. This saves time and avoids redundant solver work.
 
 **Why this priority**: This is the core value proposition of caching — eliminating unnecessary computation for layouts the user has already solved.
 
@@ -72,7 +72,7 @@ When a layout is saved, its associated solution remains cached as long as the la
 
 ### Edge Cases
 
-- What happens when localStorage is full? The system should gracefully handle storage errors by evicting the least-recently-used solution (even if it's layout-scoped) and notifying the user.
+- What happens when localStorage is full? The system should gracefully handle storage errors by evicting the least-recently-used **non-saved** solution and notifying the user. **If no non-saved entries are available to evict, the user is notified that caching is temporarily unavailable.**
 - What happens when a layout is renamed? The cached solution should follow the layout under its new name; the cache key should be based on the layout's internal identifier, not its display name.
 - What happens when the solver produces a different solution for the same layout (e.g., multiple optimal solutions of equal length)? The new solution replaces the old one; the layout's access time is updated.
 - What happens when the user clears their browser data? All cached solutions are lost; the next solve will recompute and re-cache.
@@ -85,9 +85,9 @@ When a layout is saved, its associated solution remains cached as long as the la
 
 - **FR-001**: System MUST cache up to 5 most recently used solutions in browser localStorage
 - **FR-002**: System MUST use least-recently-used (LRU) eviction on non-saved solutions when the 5-solution limit is exceeded; saved-layout solutions are exempt from this limit and retain unlimited retention
-- **FR-003**: System MUST key cached solutions by layout identifier so that each layout maps to its own solution
+- **FR-003**: System MUST key cached solutions by layout identifier **that is stable across layout renames and edits** so that each layout maps to its own solution
 - **FR-004**: System MUST persist cached solutions to localStorage so they survive browser restarts
-- **FR-005**: System MUST retain a cached solution for any layout that exists in the saved layouts list, regardless of the 5-solution LRU limit; saving a layout does not automatically affect the cache
+- **FR-005**: System MUST retain a cached solution for any layout that exists in the saved layouts list, regardless of the 5-solution LRU limit; **(Note: saving a layout does not create a cache entry — the entry is created only when the layout is solved.)** saving a layout does not automatically affect the cache
 - **FR-006**: System MUST remove a cached solution when its associated saved layout is deleted
 - **FR-007**: System MUST update the access time of a cached solution when its layout is loaded or modified, maintaining correct LRU ordering
 - **FR-008**: System MUST replace an existing cached solution when a layout is re-solved with a new solution
@@ -110,8 +110,8 @@ When a layout is saved, its associated solution remains cached as long as the la
 
 - **SC-001**: Cached solutions load instantly (< 100ms) without triggering solver recomputation
 - **SC-002**: 100% of saved layouts retain their cached solutions across browser restarts
-- **SC-003**: LRU eviction correctly removes the least-recently-used solution when the 5-solution limit is exceeded
-- **SC-004**: Users can view and manage all cached solutions with zero data loss during normal operations
+- **SC-003**: LRU eviction removes the non-saved entry with the **oldest `accessTime`** when the 5-solution limit is exceeded; saved-layout entries are **never evicted** by LRU.
+- **SC-004**: Users can view and manage all cached solutions **without unintended data loss during standard cache operations** (clear, evict, replace).
 - **SC-005**: localStorage storage overhead for 5 cached solutions remains under 100KB total
 
 ## Assumptions

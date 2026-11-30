@@ -204,7 +204,7 @@ export function createGridBuilder(initialSize = { rows: 15, cols: 15 }) {
     loadLayout(layout) {
       undoRedo.clear();
       this.layout = createLayout({
-        id: generateId(),
+        id: layout.id,
         name: layout.name || '',
         gridSize: layout.gridSize,
         grid: layout.grid.map(row => row.map(cell => ({ ...cell }))),

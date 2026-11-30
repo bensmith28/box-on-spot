@@ -268,6 +268,7 @@ function handleSubmit() {
   solverWorker.postMessage({
     type: 'solve-request',
     payload: {
+      layoutId: layout.id,
       gridSize: layout.gridSize,
       grid: layout.grid,
       playerStart: layout.playerStart,
@@ -388,7 +389,20 @@ function disablePlaybackControls() {
  * @param {'builder'|'solution'} view
  */
 function switchView(view) {
+  // Guard against re-entry: if already in the target view, skip
+  if (currentView === view) return;
+
   currentView = view;
+  if (view === 'solution') {
+    // Check for a cached solution for the current layout
+    const currentLayout = gridBuilder?.layout;
+    if (currentLayout?.id) {
+      const cached = solutionCache.get(currentLayout.id);
+      if (cached) {
+        displayCachedSolution(cached);
+      }
+    }
+  }
 
   viewBuilder.classList.toggle('active', view === 'builder');
   viewSolution.classList.toggle('active', view === 'solution');
@@ -695,7 +709,7 @@ function reconstructStates(moves, snapshot) {
     // Check if box was pushed
     if (move.pushedBox) {
       const boxIdx = newState.boxes.findIndex(
-        (b) => b.row === move.pushedBox.from.row && b.col === move.pushedBox.from.col
+        (b) => b.row === move.pushedBox.row && b.col === move.pushedBox.col
       );
       if (boxIdx >= 0) {
         newState.boxes[boxIdx].row +=

@@ -30,9 +30,9 @@ description: "Task list for solution caching feature implementation"
 
 **Purpose**: Create the feature directory structure and establish the foundation.
 
-- [ ] T001 Create `src/cache/` directory for the caching module
-- [ ] T002 Create `src/components/solution-view/` directory for the solution display component
-- [ ] T003 Create `tests/unit/cache/` directory for cache unit tests
+- [X] T001 Create `src/cache/` directory for the caching module
+- [X] T002 Create `src/components/solution-view/` directory for the solution display component
+- [X] T003 Create `tests/unit/cache/` directory for cache unit tests
 
 ---
 
@@ -42,11 +42,11 @@ description: "Task list for solution caching feature implementation"
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [ ] T004 Implement cache key derivation in `src/cache/cache-key.ts` — derive `bos:sol:${layoutId}` key from layout identifier; key must be stable across layout renames (data-model.md: `CachedSolution.layoutId`, `LayoutIdentifier`)
-- [ ] T005 [P] Implement `CacheStorage` service in `src/cache/cache-storage.ts` — localStorage read/write abstraction with `read`, `write`, `remove`, `clearAll`, `getMeta`, `setMeta` methods per contracts/cache-api.md; handle `QuotaExceededError`, `SecurityError`, and `JSONParseError` with graceful recovery
-- [ ] T006 [P] Implement `SolutionCache` class in `src/cache/solution-cache.ts` — in-memory LRU cache with `Map<string, CachedSolution>` entries, `maxSize: 5` for non-saved entries, `isDirty` flag; implement `get`, `set`, `delete`, `clear`, `list`, `has` methods per contracts/cache-api.md
-- [ ] T007 [P] Implement LRU eviction logic in `src/cache/cache-eviction.ts` — separate bounded pool (5 entries) for non-saved solutions and unbounded pool for saved-layout solutions; evict LRU non-saved entry when count exceeds 5 (data-model.md: `SolutionCache.maxSize`, `SolutionCache.entries`)
-- [ ] T008 Define TypeScript types for `CachedSolution`, `Move`, `LayoutSnapshot`, `TileEntry`, `CachedSolutionSummary` in `src/cache/types.ts` — include all constrained fields from data-model.md with their exact types and constraints (data-model.md: `CachedSolution.layoutId`, `CachedSolution.solution`, `CachedSolution.timestamp`, `CachedSolution.accessTime`, `CachedSolution.isSaved`, `CachedSolution.version`, `Move.direction`, `Move.from`, `Move.to`, `Move.pushedBox?`, `LayoutSnapshot.dimensions`, `LayoutSnapshot.tiles`, `LayoutSnapshot.playerStart`, `LayoutSnapshot.boxStarts`, `LayoutSnapshot.boxEnds`, `LayoutSnapshot.name`, `TileEntry.row`, `TileEntry.col`, `TileEntry.type`)
+- [X] T004 Implement cache key derivation in `src/cache/cache-key.ts` — derive `bos:sol:${layoutId}` key from layout identifier; key must be stable across layout renames (data-model.md: `CachedSolution.layoutId`, `LayoutIdentifier`)
+- [X] T005 [P] Implement `CacheStorage` service in `src/cache/cache-storage.ts` — localStorage read/write abstraction with `read`, `write`, `remove`, `clearAll`, `getMeta`, `setMeta` methods per contracts/cache-api.md; handle `QuotaExceededError`, `SecurityError`, and `JSONParseError` with graceful recovery
+- [X] T006 [P] Implement `SolutionCache` class in `src/cache/solution-cache.ts` — in-memory LRU cache with `Map<string, CachedSolution>` entries, `maxSize: 5` for non-saved entries, `isDirty` flag; implement `get`, `set`, `delete`, `clear`, `list`, `has` methods per contracts/cache-api.md
+- [X] T007 [P] Implement LRU eviction logic in `src/cache/cache-eviction.ts` — separate bounded pool (5 entries) for non-saved solutions and unbounded pool for saved-layout solutions; evict LRU non-saved entry when count exceeds 5 (data-model.md: `SolutionCache.maxSize`, `SolutionCache.entries`)
+- [X] T008 Define TypeScript types for `CachedSolution`, `Move`, `LayoutSnapshot`, `TileEntry`, `CachedSolutionSummary` in `src/cache/types.ts` — include all constrained fields from data-model.md with their exact types and constraints (data-model.md: `CachedSolution.layoutId`, `CachedSolution.solution`, `CachedSolution.timestamp`, `CachedSolution.accessTime`, `CachedSolution.isSaved`, `CachedSolution.version`, `Move.direction`, `Move.from`, `Move.to`, `Move.pushedBox?`, `LayoutSnapshot.dimensions`, `LayoutSnapshot.tiles`, `LayoutSnapshot.playerStart`, `LayoutSnapshot.boxStarts`, `LayoutSnapshot.boxEnds`, `LayoutSnapshot.name`, `TileEntry.row`, `TileEntry.col`, `TileEntry.type`)
 
 **Checkpoint**: Foundation ready — user story implementation can now begin.
 
@@ -60,10 +60,10 @@ description: "Task list for solution caching feature implementation"
 
 ### Implementation for User Story 1
 
-- [ ] T009 [US1] Integrate cache `set()` into the solver workflow in `src/services/layout-service.ts` — after solver returns a solution, call `SolutionCache.set()` with the new `CachedSolution` (data-model.md: `CachedSolution.layoutId`, `CachedSolution.solution`, `CachedSolution.layoutSnapshot`, `CachedSolution.timestamp`, `CachedSolution.accessTime`, `CachedSolution.isSaved`, `CachedSolution.version`)
-- [ ] T010 [US1] Integrate cache `get()` into the solution playback view in `src/components/solution-view/SolutionView.tsx` — on mount, call `SolutionCache.get(layoutId)`; if result is found, auto-display the solution immediately without triggering solver; if `null`, show "no solution available" prompt per spec.md FR-013
-- [ ] T011 [US1] Implement LRU access-time update in `SolutionCache.get()` — update `accessTime` and reorder LRU ordering on every read (data-model.md: `CachedSolution.accessTime`)
-- [ ] T012 [US1] Implement `isSaved` flag population — when `SolutionCache.set()` is called, check if the layout exists in the saved layouts list and set `isSaved: true` accordingly (data-model.md: `CachedSolution.isSaved`)
+- [X] T009 [US1] Integrate cache `set()` into the solver workflow in `src/services/layout-service.ts` — after solver returns a solution, call `SolutionCache.set()` with the new `CachedSolution` (data-model.md: `CachedSolution.layoutId`, `CachedSolution.solution`, `CachedSolution.layoutSnapshot`, `CachedSolution.timestamp`, `CachedSolution.accessTime`, `CachedSolution.isSaved`, `CachedSolution.version`)
+- [X] T010 [US1] Integrate cache `get()` into the solution playback view in `src/components/solution-view/SolutionView.tsx` — on mount, call `SolutionCache.get(layoutId)`; if result is found, auto-display the solution immediately without triggering solver; if `null`, show "no solution available" prompt per spec.md FR-013
+- [X] T011 [US1] Implement LRU access-time update in `SolutionCache.get()` — update `accessTime` and reorder LRU ordering on every read (data-model.md: `CachedSolution.accessTime`)
+- [X] T012 [US1] Implement `isSaved` flag population — when `SolutionCache.set()` is called, check if the layout exists in the saved layouts list and set `isSaved: true` accordingly (data-model.md: `CachedSolution.isSaved`)
 
 **Checkpoint**: At this point, User Story 1 is fully functional — cached solutions auto-display in the playback view without recomputation.
 
@@ -77,10 +77,10 @@ description: "Task list for solution caching feature implementation"
 
 ### Implementation for User Story 2
 
-- [ ] T013 [US2] Implement cache list display in `src/components/solution-view/CacheList.tsx` — show layout name, date solved, and isSaved flag for each cached entry; use `SolutionCache.list()` to populate (data-model.md: `CachedSolutionSummary.layoutId`, `CachedSolutionSummary.layoutName`, `CachedSolutionSummary.timestamp`, `CachedSolutionSummary.isSaved`)
-- [ ] T014 [US2] Implement "clear individual" action in `src/components/solution-view/CacheList.tsx` — call `SolutionCache.delete(layoutId)` when user removes an entry; remaining entries shift in LRU order
-- [ ] T015 [US2] Implement "clear all" action in `src/components/solution-view/CacheList.tsx` — call `SolutionCache.clear()` to remove all cache entries and metadata from localStorage
-- [ ] T016 [US2] Implement quota-exceeded notification in `src/cache/cache-storage.ts` — when `QuotaExceededError` is caught during write, evict LRU entry, retry, and show non-blocking user notification if eviction still fails (data-model.md: `SolutionCache.entries`)
+- [X] T013 [US2] Implement cache list display in `src/components/solution-view/CacheList.tsx` — show layout name, date solved, and isSaved flag for each cached entry; use `SolutionCache.list()` to populate (data-model.md: `CachedSolutionSummary.layoutId`, `CachedSolutionSummary.layoutName`, `CachedSolutionSummary.timestamp`, `CachedSolutionSummary.isSaved`)
+- [X] T014 [US2] Implement "clear individual" action in `src/components/solution-view/CacheList.tsx` — call `SolutionCache.delete(layoutId)` when user removes an entry; remaining entries shift in LRU order
+- [X] T015 [US2] Implement "clear all" action in `src/components/solution-view/CacheList.tsx` — call `SolutionCache.clear()` to remove all cache entries and metadata from localStorage
+- [X] T016 [US2] Implement quota-exceeded notification in `src/cache/cache-storage.ts` — when `QuotaExceededError` is caught during write, evict LRU entry, retry, and show non-blocking user notification if eviction still fails (data-model.md: `SolutionCache.entries`)
 
 **Checkpoint**: At this point, User Stories 1 AND 2 are both independently functional.
 
@@ -94,10 +94,10 @@ description: "Task list for solution caching feature implementation"
 
 ### Implementation for User Story 3
 
-- [ ] T017 [US3] Implement saved-layout retention in `src/cache/cache-eviction.ts` — during LRU eviction, skip entries where `isSaved === true`; maintain separate tracking for saved vs. non-saved entries (data-model.md: `CachedSolution.isSaved`)
-- [ ] T018 [US3] Implement saved-layout deletion hook in `src/services/layout-service.ts` — when `LayoutService.onDelete(savedLayoutId)` is called, call `SolutionCache.delete(savedLayoutId)` to remove the associated cache entry (data-model.md: `CachedSolution.layoutId`)
-- [ ] T027 [US3] Implement saved-layout load hook in `src/services/layout-service.ts` — when `LayoutService.onLoad(savedLayoutId)` is called, call `SolutionCache.get(savedLayoutId)` and auto-display the cached solution in the playback view if found (data-model.md: `CachedSolution.layoutId`)
-- [ ] T019 [US3] Implement schema version migration in `src/cache/cache-storage.ts` — on `getMeta()`, compare `meta.version` against current schema version (1); **entries with a major version mismatch are incompatible and are selectively invalidated with user notification; entries with matching major version are forward-compatible and retained unchanged** (data-model.md: `CachedSolution.version`)
+- [X] T017 [US3] Implement saved-layout retention in `src/cache/cache-eviction.ts` — during LRU eviction, skip entries where `isSaved === true`; maintain separate tracking for saved vs. non-saved entries (data-model.md: `CachedSolution.isSaved`)
+- [X] T018 [US3] Implement saved-layout deletion hook in `src/services/layout-service.ts` — when `LayoutService.onDelete(savedLayoutId)` is called, call `SolutionCache.delete(savedLayoutId)` to remove the associated cache entry (data-model.md: `CachedSolution.layoutId`)
+- [X] T027 [US3] Implement saved-layout load hook in `src/services/layout-service.ts` — when `LayoutService.onLoad(savedLayoutId)` is called, call `SolutionCache.get(savedLayoutId)` and auto-display the cached solution in the playback view if found (data-model.md: `CachedSolution.layoutId`)
+- [X] T019 [US3] Implement schema version migration in `src/cache/cache-storage.ts` — on `getMeta()`, compare `meta.version` against current schema version (1); **entries with a major version mismatch are incompatible and are selectively invalidated with user notification; entries with matching major version are forward-compatible and retained unchanged** (data-model.md: `CachedSolution.version`)
 
 **Checkpoint**: All user stories are now independently functional.
 
@@ -107,13 +107,13 @@ description: "Task list for solution caching feature implementation"
 
 **Purpose**: Validation, storage optimization, and documentation.
 
-- [ ] T020 [P] Implement storage overhead check in `src/cache/cache-storage.ts` — verify total `bos:sol:*` key sizes remain under 100KB; log warning if approaching limit (data-model.md: `CachedSolution` serialized size)
-- [ ] T021 [P] Add unit tests for `SolutionCache` in `tests/unit/cache/solution-cache.test.ts` — test get, set, delete, clear, list, has, LRU ordering, and eviction
-- [ ] T022 [P] Add unit tests for `CacheStorage` in `tests/unit/cache/cache-storage.test.ts` — test read, write, remove, clearAll, getMeta, setMeta, error handling
-- [ ] T023 [P] Add unit tests for LRU eviction in `tests/unit/cache/cache-eviction.test.ts` — test non-saved eviction at 5-entry limit, saved-layout retention
-- [ ] T024 [P] Add integration test for cache + solver flow in `tests/integration/cache-flow.test.ts` — verify end-to-end cache write on solve, cache read on load, auto-display in playback view
-- [ ] T025 Run quickstart.md validation scenarios (V1–V10) in `quickstart.md` — execute each validation scenario and record pass/fail
-- [ ] T026 Update any relevant documentation with the new cache module structure
+- [X] T020 [P] Implement storage overhead check in `src/cache/cache-storage.ts` — verify total `bos:sol:*` key sizes remain under 100KB; log warning if approaching limit (data-model.md: `CachedSolution` serialized size)
+- [X] T021 [P] Add unit tests for `SolutionCache` in `tests/unit/cache/solution-cache.test.ts` — test get, set, delete, clear, list, has, LRU ordering, and eviction
+- [X] T022 [P] Add unit tests for `CacheStorage` in `tests/unit/cache/cache-storage.test.ts` — test read, write, remove, clearAll, getMeta, setMeta, error handling
+- [X] T023 [P] Add unit tests for LRU eviction in `tests/unit/cache/cache-eviction.test.ts` — test non-saved eviction at 5-entry limit, saved-layout retention
+- [X] T024 [P] Add integration test for cache + solver flow in `tests/integration/cache-flow.test.ts` — verify end-to-end cache write on solve, cache read on load, auto-display in playback view
+- [X] T025 Run quickstart.md validation scenarios (V1–V10) in `quickstart.md` — execute each validation scenario and record pass/fail
+- [X] T026 Update any relevant documentation with the new cache module structure
 
 ---
 

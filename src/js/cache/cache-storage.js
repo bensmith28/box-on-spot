@@ -19,10 +19,21 @@ export function createCacheStorage() {
   function read(layoutId) {
     try {
       const key = deriveCacheKey(layoutId);
+      console.log('🔍 cache-storage.read() — looking up key:', key);
       const data = localStorage.getItem(key);
-      if (!data) return null;
+      if (!data) {
+        console.log('🔍 cache-storage.read() — localStorage returned null');
+        return null;
+      }
 
       const entry = JSON.parse(data);
+      console.log('🔍 cache-storage.read() — parsed entry:', {
+        layoutId: entry.layoutId,
+        tilesLength: entry.layoutSnapshot?.tiles?.length,
+        tiles0: entry.layoutSnapshot?.tiles?.[0],
+        tiles1: entry.layoutSnapshot?.tiles?.[1],
+        tiles2: entry.layoutSnapshot?.tiles?.[2],
+      });
 
       // Validate required fields
       if (!entry.layoutId || !entry.solution || !entry.timestamp) {
@@ -56,6 +67,13 @@ export function createCacheStorage() {
   function write(solution) {
     try {
       const key = deriveCacheKey(solution.layoutId);
+      console.log('🔍 cache-storage.write() — key:', key);
+      console.log('🔍 cache-storage.write() — tiles.length:', solution.layoutSnapshot?.tiles?.length);
+      console.log('🔍 cache-storage.write() — tiles[0]:', solution.layoutSnapshot?.tiles?.[0]);
+      console.log('🔍 cache-storage.write() — tiles[1]:', solution.layoutSnapshot?.tiles?.[1]);
+      console.log('🔍 cache-storage.write() — tiles[2]:', solution.layoutSnapshot?.tiles?.[2]);
+      const wallTiles = solution.layoutSnapshot?.tiles?.filter(t => t && t.type === 'wall') || [];
+      console.log('🔍 cache-storage.write() — wall tiles:', wallTiles);
       localStorage.setItem(key, JSON.stringify(solution));
       return true;
     } catch (e) {

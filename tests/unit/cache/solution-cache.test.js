@@ -19,7 +19,7 @@ function createMockSolution(layoutId, extra = {}) {
     ],
     layoutSnapshot: {
       dimensions: { rows: 5, cols: 5 },
-      tiles: [],
+      tiles: [{ row: 1, col: 1, type: 'empty' }],
       playerStart: { row: 1, col: 1 },
       boxStarts: [{ row: 2, col: 2 }],
       boxEnds: [{ row: 3, col: 3 }],

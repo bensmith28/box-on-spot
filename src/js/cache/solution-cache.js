@@ -96,8 +96,16 @@ export function createSolutionCache({ maxSize = DEFAULT_MAX_SIZE } = {}) {
    * @returns {CachedSolution | null}
    */
   function get(layoutId) {
+    console.log('🔍 solutionCache.get() — looking for:', layoutId);
     const entry = entries.get(layoutId);
-    if (!entry) return null;
+    if (!entry) {
+      console.log('🔍 solutionCache.get() — NOT FOUND in in-memory Map');
+      return null;
+    }
+    console.log('🔍 solutionCache.get() — FOUND in memory');
+    console.log('  tiles.length:', entry.layoutSnapshot?.tiles?.length);
+    console.log('  tiles[0]:', entry.layoutSnapshot?.tiles?.[0]);
+    console.log('  tiles[1]:', entry.layoutSnapshot?.tiles?.[1]);
 
     // Update access time for LRU ordering
     entry.accessTime = new Date().toISOString();

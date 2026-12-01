@@ -8,6 +8,7 @@ import { createPalette } from './grid-builder/Palette.js';
 import { validateLayout, allRulesPass } from './grid-builder/Validation.js';
 import { createGridRenderer } from './display/Renderer.js';
 import { createPlayback } from './display/Playback.js';
+import { buildGridFromTiles } from './display/grid-utils.js';
 import { createLayoutStore } from './storage/LayoutStore.js';
 import { createSolutionCache } from './cache/solution-cache.js';
 import { createCacheList } from './cache/CacheList.js';
@@ -397,9 +398,13 @@ function switchView(view) {
     // Check for a cached solution for the current layout
     const currentLayout = gridBuilder?.layout;
     if (currentLayout?.id) {
+      console.log('🔍 switchView(solution) — checking cache for layoutId:', currentLayout.id);
       const cached = solutionCache.get(currentLayout.id);
       if (cached) {
+        console.log('🔍 switchView(solution) — cache HIT for', currentLayout.id);
         displayCachedSolution(cached);
+      } else {
+        console.log('🔍 switchView(solution) — cache MISS for', currentLayout.id);
       }
     }
   }
@@ -564,7 +569,7 @@ function cacheSolution(payload) {
     solution: payload.solution.moves || payload.moves || [],
     layoutSnapshot: {
       dimensions: { rows: layout.gridSize.rows, cols: layout.gridSize.cols },
-      tiles: layout.grid.map((row) =>
+      tiles: layout.grid.flatMap((row) =>
         row.map((cell) => ({
           row: 0, // Will be set by iteration below
           col: 0,
@@ -593,6 +598,22 @@ function cacheSolution(payload) {
       tileIndex++;
     }
   }
+
+  // DIAGNOSTIC: log cached tiles before storing
+  console.group('🔍 cacheSolution() — tiles before set');
+  console.log('  dimensions:', cachedSolution.layoutSnapshot.dimensions);
+  console.log('  tiles.length:', cachedSolution.layoutSnapshot.tiles.length);
+  console.log('  tiles[0]:', cachedSolution.layoutSnapshot.tiles[0]);
+  console.log('  tiles[1]:', cachedSolution.layoutSnapshot.tiles[1]);
+  console.log('  tiles[2]:', cachedSolution.layoutSnapshot.tiles[2]);
+  const wallTiles = cachedSolution.layoutSnapshot.tiles.filter(t => t && t.type === 'wall');
+  console.log('  wall tiles count:', wallTiles.length);
+  console.log('  wall tiles:', wallTiles);
+  const boxStartTiles = cachedSolution.layoutSnapshot.tiles.filter(t => t && t.type === 'box_start');
+  console.log('  box_start tiles count:', boxStartTiles.length);
+  const boxEndTiles = cachedSolution.layoutSnapshot.tiles.filter(t => t && t.type === 'box_end');
+  console.log('  box_end tiles count:', boxEndTiles.length);
+  console.groupEnd();
 
   const success = solutionCache.set(cachedSolution);
   if (success) {
@@ -632,11 +653,35 @@ function displayCachedSolution(cached) {
   solutionStats.textContent = 'Loaded from cache';
 
   // Render solution grid
+  console.group('🔍 displayCachedSolution() — before buildGridFromTiles');
+  console.log('  cached.layoutSnapshot.tiles.length:', cached.layoutSnapshot.tiles?.length);
+  console.log('  cached.layoutSnapshot.tiles[0]:', cached.layoutSnapshot.tiles?.[0]);
+  console.log('  cached.layoutSnapshot.tiles[1]:', cached.layoutSnapshot.tiles?.[1]);
+  console.log('  cached.layoutSnapshot.tiles[2]:', cached.layoutSnapshot.tiles?.[2]);
+  console.log('  cached.layoutSnapshot.dimensions:', cached.layoutSnapshot.dimensions);
+  console.groupEnd();
+
+  const grid = buildGridFromTiles(
+    cached.layoutSnapshot.tiles,
+    cached.layoutSnapshot.dimensions
+  );
+
+  console.group('🔍 displayCachedSolution() — after buildGridFromTiles');
+  console.log('  grid.length (rows):', grid.length);
+  console.log('  grid[0].length (cols):', grid[0]?.length);
+  console.log('  grid[0][0]:', grid[0]?.[0]);
+  console.log('  grid[0][1]:', grid[0]?.[1]);
+  console.log('  grid[0][2]:', grid[0]?.[2]);
+  const wallInGrid = grid.flat().filter(c => c && c.type === 'wall');
+  console.log('  wall cells in grid:', wallInGrid.length);
+  const boxStartInGrid = grid.flat().filter(c => c && c.type === 'box_start');
+  console.log('  box_start cells in grid:', boxStartInGrid.length);
+  const boxEndInGrid = grid.flat().filter(c => c && c.type === 'box_end');
+  console.log('  box_end cells in grid:', boxEndInGrid.length);
+  console.groupEnd();
+
   solutionRenderer.render(
-    cached.layoutSnapshot.tiles.map((tile) => {
-      const row = Array(cached.layoutSnapshot.dimensions.cols).fill({ type: 'empty' });
-      return row;
-    }),
+    grid,
     cached.layoutSnapshot.playerStart,
     cached.layoutSnapshot.boxStarts,
     cached.layoutSnapshot.boxEnds
@@ -657,10 +702,7 @@ function displayCachedSolution(cached) {
       const state = states[index];
       if (state) {
         solutionRenderer.render(
-          cached.layoutSnapshot.tiles.map((tile) => {
-            const row = Array(cached.layoutSnapshot.dimensions.cols).fill({ type: 'empty' });
-            return row;
-          }),
+          grid,
           state.player,
           state.boxes,
           cached.layoutSnapshot.boxEnds

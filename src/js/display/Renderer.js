@@ -52,6 +52,11 @@ export function createGridRenderer(containerId, gridSize) {
           cell.dataset.type = TileType.EMPTY;
         }
 
+        // DIAGNOSTIC: log first few cells' types
+        if (r === 0 && c < 3) {
+          console.log(`🔍 Renderer: cell[${r}][${c}] type="${cell.dataset.type}" gridCell=`, gridCell);
+        }
+
         // Apply sprite overlays
         if (playerPos && playerPos.row === r && playerPos.col === c) {
           cell.dataset.sprite = 'player';

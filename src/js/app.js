@@ -8,7 +8,11 @@ import { createPalette } from './grid-builder/Palette.js';
 import { validateLayout, allRulesPass } from './grid-builder/Validation.js';
 import { createGridRenderer } from './display/Renderer.js';
 import { createPlayback } from './display/Playback.js';
+import { buildGridFromTiles } from './display/grid-utils.js';
 import { createLayoutStore } from './storage/LayoutStore.js';
+import { createSolutionCache } from './cache/solution-cache.js';
+import { createCacheList } from './cache/CacheList.js';
+import { showQuotaNotification } from './cache/QuotaNotification.js';
 
 
 // State
@@ -47,6 +51,20 @@ const btnStepBack = document.getElementById('btn-step-back');
 const btnResetSolution = document.getElementById('btn-reset-solution');
 
 const layoutStore = createLayoutStore();
+
+// Create solution cache
+const solutionCache = createSolutionCache();
+
+// Create cache list UI
+const cacheList = createCacheList({
+  containerId: 'cache-list-container',
+  onClearEntry: handleClearCacheEntry,
+  onClearAll: handleClearAllCache,
+  onSelectEntry: handleLoadCachedSolution,
+});
+
+// Update cache list display
+cacheList.setCache(solutionCache);
 
 /**
  * Initialize the application.
@@ -251,6 +269,7 @@ function handleSubmit() {
   solverWorker.postMessage({
     type: 'solve-request',
     payload: {
+      layoutId: layout.id,
       gridSize: layout.gridSize,
       grid: layout.grid,
       playerStart: layout.playerStart,
@@ -273,6 +292,9 @@ function handleSolveResult(event) {
     currentSolution = payload;
     solutionStatus.textContent = `✅ Solved in ${payload.moveCount} moves`;
     solutionStats.textContent = `Explored ${payload.searchedStates} states`;
+
+    // Cache the solution
+    cacheSolution(payload);
 
     // Render solution grid
     renderSolution(payload);
@@ -368,7 +390,24 @@ function disablePlaybackControls() {
  * @param {'builder'|'solution'} view
  */
 function switchView(view) {
+  // Guard against re-entry: if already in the target view, skip
+  if (currentView === view) return;
+
   currentView = view;
+  if (view === 'solution') {
+    // Check for a cached solution for the current layout
+    const currentLayout = gridBuilder?.layout;
+    if (currentLayout?.id) {
+      console.log('🔍 switchView(solution) — checking cache for layoutId:', currentLayout.id);
+      const cached = solutionCache.get(currentLayout.id);
+      if (cached) {
+        console.log('🔍 switchView(solution) — cache HIT for', currentLayout.id);
+        displayCachedSolution(cached);
+      } else {
+        console.log('🔍 switchView(solution) — cache MISS for', currentLayout.id);
+      }
+    }
+  }
 
   viewBuilder.classList.toggle('active', view === 'builder');
   viewSolution.classList.toggle('active', view === 'solution');
@@ -376,7 +415,13 @@ function switchView(view) {
   btnBuilder.classList.toggle('active', view === 'builder');
   btnSolution.classList.toggle('active', view === 'solution');
 
-  btnSolution.disabled = view === 'builder';
+  if (view === 'builder') {
+    const currentLayout = gridBuilder?.layout;
+    const hasCached = currentLayout?.id ? solutionCache.has(currentLayout.id) : false;
+    btnSolution.disabled = !hasCached;
+  } else {
+    btnSolution.disabled = false;
+  }
 }
 
 /**
@@ -451,6 +496,12 @@ function loadLayout(id) {
   renderBuilderGrid();
   updateValidationPanel();
   switchView('builder');
+
+  // Check for cached solution and auto-display if available
+  const cached = restoreCachedSolution(saved);
+  if (cached) {
+    displayCachedSolution(cached);
+  }
 }
 
 /**
@@ -459,6 +510,10 @@ function loadLayout(id) {
  */
 function deleteLayout(id) {
   layoutStore.remove(id);
+
+  // Remove cached solution for this layout
+  solutionCache.remove(id);
+
   loadSavedLayoutsList();
 }
 
@@ -505,6 +560,248 @@ function escapeHtml(str) {
 
 // Wire grid interaction
 document.getElementById('grid-container').addEventListener('pointerup', handleGridInteraction);
+
+/**
+ * Cache a newly solved solution.
+ * @param {object} payload - The solver result payload
+ */
+function cacheSolution(payload) {
+  if (!payload.solved || !payload.layoutId) return;
+
+  const layout = gridBuilder.getLayout();
+
+  const cachedSolution = {
+    layoutId: payload.layoutId,
+    solution: payload.solution.moves || payload.moves || [],
+    layoutSnapshot: {
+      dimensions: { rows: layout.gridSize.rows, cols: layout.gridSize.cols },
+      tiles: layout.grid.flatMap((row) =>
+        row.map((cell) => ({
+          row: 0, // Will be set by iteration below
+          col: 0,
+          type: cell.type,
+        }))
+      ),
+      playerStart: layout.playerStart,
+      boxStarts: layout.boxStarts,
+      boxEnds: layout.boxEnds,
+      name: layout.name || 'Untitled',
+    },
+    timestamp: new Date().toISOString(),
+    accessTime: new Date().toISOString(),
+    isSaved: false, // Will be updated by solution-cache.js
+    version: 1,
+  };
+
+  // Fix tile row/col indices
+  let tileIndex = 0;
+  for (let r = 0; r < layout.grid.length; r++) {
+    for (let c = 0; c < layout.grid[r].length; c++) {
+      if (cachedSolution.layoutSnapshot.tiles[tileIndex]) {
+        cachedSolution.layoutSnapshot.tiles[tileIndex].row = r + 1;
+        cachedSolution.layoutSnapshot.tiles[tileIndex].col = c + 1;
+      }
+      tileIndex++;
+    }
+  }
+
+  // DIAGNOSTIC: log cached tiles before storing
+  console.group('🔍 cacheSolution() — tiles before set');
+  console.log('  dimensions:', cachedSolution.layoutSnapshot.dimensions);
+  console.log('  tiles.length:', cachedSolution.layoutSnapshot.tiles.length);
+  console.log('  tiles[0]:', cachedSolution.layoutSnapshot.tiles[0]);
+  console.log('  tiles[1]:', cachedSolution.layoutSnapshot.tiles[1]);
+  console.log('  tiles[2]:', cachedSolution.layoutSnapshot.tiles[2]);
+  const wallTiles = cachedSolution.layoutSnapshot.tiles.filter(t => t && t.type === 'wall');
+  console.log('  wall tiles count:', wallTiles.length);
+  console.log('  wall tiles:', wallTiles);
+  const boxStartTiles = cachedSolution.layoutSnapshot.tiles.filter(t => t && t.type === 'box_start');
+  console.log('  box_start tiles count:', boxStartTiles.length);
+  const boxEndTiles = cachedSolution.layoutSnapshot.tiles.filter(t => t && t.type === 'box_end');
+  console.log('  box_end tiles count:', boxEndTiles.length);
+  console.groupEnd();
+
+  const success = solutionCache.set(cachedSolution);
+  if (success) {
+    console.debug(`Cached solution for layout: ${payload.layoutId}`);
+  } else {
+    console.warn('Failed to cache solution (may be quota exceeded)');
+  }
+}
+
+/**
+ * Check for and restore a cached solution when loading a layout.
+ * @param {object} saved - The saved layout data
+ */
+function restoreCachedSolution(saved) {
+  if (!saved || !saved.id) return false;
+
+  const cached = solutionCache.get(saved.id);
+  if (!cached) return false;
+
+  // We'll signal to the caller that a cached solution exists
+  // by returning the cached data
+  return cached;
+}
+
+/**
+ * Display a cached solution in the playback view.
+ * @param {CachedSolution} cached - The cached solution data
+ */
+function displayCachedSolution(cached) {
+  if (!cached || !cached.solution || !cached.layoutSnapshot) return;
+
+  // Switch to solution view
+  switchView('solution');
+
+  // Update status to show cached solution
+  solutionStatus.textContent = `✅ Cached solution (${cached.solution.length} moves)`;
+  solutionStats.textContent = 'Loaded from cache';
+
+  // Render solution grid
+  console.group('🔍 displayCachedSolution() — before buildGridFromTiles');
+  console.log('  cached.layoutSnapshot.tiles.length:', cached.layoutSnapshot.tiles?.length);
+  console.log('  cached.layoutSnapshot.tiles[0]:', cached.layoutSnapshot.tiles?.[0]);
+  console.log('  cached.layoutSnapshot.tiles[1]:', cached.layoutSnapshot.tiles?.[1]);
+  console.log('  cached.layoutSnapshot.tiles[2]:', cached.layoutSnapshot.tiles?.[2]);
+  console.log('  cached.layoutSnapshot.dimensions:', cached.layoutSnapshot.dimensions);
+  console.groupEnd();
+
+  const grid = buildGridFromTiles(
+    cached.layoutSnapshot.tiles,
+    cached.layoutSnapshot.dimensions
+  );
+
+  console.group('🔍 displayCachedSolution() — after buildGridFromTiles');
+  console.log('  grid.length (rows):', grid.length);
+  console.log('  grid[0].length (cols):', grid[0]?.length);
+  console.log('  grid[0][0]:', grid[0]?.[0]);
+  console.log('  grid[0][1]:', grid[0]?.[1]);
+  console.log('  grid[0][2]:', grid[0]?.[2]);
+  const wallInGrid = grid.flat().filter(c => c && c.type === 'wall');
+  console.log('  wall cells in grid:', wallInGrid.length);
+  const boxStartInGrid = grid.flat().filter(c => c && c.type === 'box_start');
+  console.log('  box_start cells in grid:', boxStartInGrid.length);
+  const boxEndInGrid = grid.flat().filter(c => c && c.type === 'box_end');
+  console.log('  box_end cells in grid:', boxEndInGrid.length);
+  console.groupEnd();
+
+  solutionRenderer.render(
+    grid,
+    cached.layoutSnapshot.playerStart,
+    cached.layoutSnapshot.boxStarts,
+    cached.layoutSnapshot.boxEnds
+  );
+
+  // Create playback from cached moves
+  if (playback) playback.destroy();
+
+  // Reconstruct states from cached solution for playback
+  // The cached solution contains moves; we need to generate states
+  const moves = cached.solution;
+  const states = reconstructStates(moves, cached.layoutSnapshot);
+
+  playback = createPlayback({
+    moves: moves.map((m) => [m.from.row - m.to.row, m.from.col - m.to.col]),
+    states: states,
+    onUpdate: (index) => {
+      const state = states[index];
+      if (state) {
+        solutionRenderer.render(
+          grid,
+          state.player,
+          state.boxes,
+          cached.layoutSnapshot.boxEnds
+        );
+      }
+    },
+    onComplete: () => {
+      btnPlay.disabled = true;
+    },
+  });
+
+  // Enable playback controls
+  btnPlay.disabled = false;
+  btnPause.disabled = true;
+  btnStepForward.disabled = false;
+  btnStepBack.disabled = false;
+  btnResetSolution.disabled = false;
+}
+
+/**
+ * Reconstruct game states from cached moves for playback.
+ * @param {Move[]} moves
+ * @param {LayoutSnapshot} snapshot
+ * @returns {Array<{player: {row, col}, boxes: Array<{row, col}>}>}
+ */
+function reconstructStates(moves, snapshot) {
+  // Start from initial state
+  const initialState = {
+    player: { ...snapshot.playerStart },
+    boxes: snapshot.boxStarts.map((b) => ({ ...b })),
+  };
+
+  const states = [initialState];
+
+  for (const move of moves) {
+    const lastState = states[states.length - 1];
+    const newState = {
+      player: { ...lastState.player },
+      boxes: lastState.boxes.map((b) => ({ ...b })),
+    };
+
+    // Move player
+    newState.player.row += move.direction === 'up' ? -1 : move.direction === 'down' ? 1 : 0;
+    newState.player.col += move.direction === 'left' ? -1 : move.direction === 'right' ? 1 : 0;
+
+    // Check if box was pushed
+    if (move.pushedBox) {
+      const boxIdx = newState.boxes.findIndex(
+        (b) => b.row === move.pushedBox.row && b.col === move.pushedBox.col
+      );
+      if (boxIdx >= 0) {
+        newState.boxes[boxIdx].row +=
+          move.direction === 'up' ? -1 : move.direction === 'down' ? 1 : 0;
+        newState.boxes[boxIdx].col +=
+          move.direction === 'left' ? -1 : move.direction === 'right' ? 1 : 0;
+      }
+    }
+
+    states.push(newState);
+  }
+
+  return states;
+}
+
+/**
+ * Handle clearing an individual cache entry.
+ * @param {string} layoutId
+ */
+function handleClearCacheEntry(layoutId) {
+  solutionCache.remove(layoutId);
+  cacheList.removeEntry(layoutId);
+  console.debug(`Removed cache entry for layout: ${layoutId}`);
+}
+
+/**
+ * Handle clearing all cache entries.
+ */
+function handleClearAllCache() {
+  solutionCache.clear();
+  cacheList.clearDisplay();
+  console.debug('Cleared all cache entries');
+}
+
+/**
+ * Handle loading a cached solution.
+ * @param {string} layoutId
+ */
+function handleLoadCachedSolution(layoutId) {
+  const cached = solutionCache.get(layoutId);
+  if (cached) {
+    displayCachedSolution(cached);
+  }
+}
 
 // Initialize
 init();

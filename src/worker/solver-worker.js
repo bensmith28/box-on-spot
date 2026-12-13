@@ -33,6 +33,7 @@ self.onmessage = function (event) {
       self.postMessage({
         type: 'solve-result',
         payload: {
+          layoutId: payload.layoutId,
           solved: solution.solved,
           searchedStates: solution.searchedStates,
           solution: solution.solved
@@ -50,6 +51,7 @@ self.onmessage = function (event) {
       self.postMessage({
         type: 'solve-result',
         payload: {
+          layoutId: payload.layoutId,
           solved: false,
           searchedStates: 0,
           solution: null,

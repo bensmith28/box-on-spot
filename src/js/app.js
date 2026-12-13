@@ -415,7 +415,13 @@ function switchView(view) {
   btnBuilder.classList.toggle('active', view === 'builder');
   btnSolution.classList.toggle('active', view === 'solution');
 
-  btnSolution.disabled = view === 'builder';
+  if (view === 'builder') {
+    const currentLayout = gridBuilder?.layout;
+    const hasCached = currentLayout?.id ? solutionCache.has(currentLayout.id) : false;
+    btnSolution.disabled = !hasCached;
+  } else {
+    btnSolution.disabled = false;
+  }
 }
 
 /**

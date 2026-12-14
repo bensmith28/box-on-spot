@@ -243,9 +243,21 @@ function handleSubmit() {
   // Initialize worker if needed
   if (!solverWorker) {
     const workerUrl = new URL('../worker/solver-worker.js', import.meta.url);
-    solverWorker = new Worker(workerUrl, { type: 'module' });
-    solverWorker.onmessage = handleSolveResult;
-    solverWorker.onerror = handleSolveError;
+    console.log('🔍 handleSubmit — resolved worker URL:', workerUrl.href);
+
+    try {
+      solverWorker = new Worker(workerUrl, { type: 'module' });
+      solverWorker.onmessage = handleSolveResult;
+      solverWorker.onerror = handleSolveError;
+      console.log('✅ Worker created successfully');
+    } catch (e) {
+      console.error('❌ Worker creation failed:', e);
+      solutionStatus.textContent = '❌ Worker error: ' + e.message;
+      solutionStats.textContent = '';
+      solutionRenderer.clear();
+      disablePlaybackControls();
+      return;
+    }
   }
 
   // Clear stale solution display from any previous solve
@@ -314,8 +326,15 @@ function handleSolveResult(event) {
  * @param {ErrorEvent} error
  */
 function handleSolveError(error) {
+  console.error('❌ Worker error event:', {
+    filename: error.filename,
+    message: error.message,
+    lineno: error.lineno,
+    colno: error.colno,
+    stack: error.stack,
+  });
   solutionStatus.textContent = '❌ Solver error';
-  solutionStats.textContent = error.message;
+  solutionStats.textContent = `${error.message} (${error.filename || 'unknown'}:${error.lineno})`;
   solutionRenderer.clear();
   disablePlaybackControls();
 }

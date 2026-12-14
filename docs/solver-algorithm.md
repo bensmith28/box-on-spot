@@ -186,9 +186,17 @@ The canonical key includes player position + sorted box positions for full state
 
 ### Backward Search (from goal state)
 
+The backward search generates **predecessor states** by "un-pushing" boxes. For each box in the
+current state, the algorithm tries reversing each possible push direction:
+
 ```
-backwardFrontier = Map<boxOnlyKey, {state, depth, parentKey, moveFromParent}>
-backwardFrontier.set(goalBoxKey, {state: goalState, depth: 0, parentKey: null, moveFromParent: null})
+For each box at position B:
+    For each direction D:
+        box was pushed from (B - D) to (B)
+        player was at (B - 2*D) to push the box
+        predecessor state: box at (B - D), player at (B - D)
+        valid if: player position is not wall, box-prev position is not wall,
+                  box-prev position is not occupied by another box
 ```
 
 The box-only key includes only sorted box positions (no player position), since the Sokoban
@@ -243,12 +251,15 @@ The heuristic combines Manhattan distance with pattern database penalties:
 heuristic(state) = manhattanDistance(state) + patternPenalty(state)
 ```
 
-**Manhattan distance**: For each box, compute the minimum Manhattan distance to any box goal
-position. Sum across all boxes.
+**Manhattan distance**: Uses **optimal assignment** (brute-force permutation matching) to compute
+the minimum total Manhattan distance across all box-to-goal pairings. For n boxes, this tries all
+n! permutations and returns the minimum. For puzzles with ≤ 10 boxes, this is tractable.
 
 ```
-manhattanDistance(state) = Σ min(|box.row - goal.row| + |box.col - goal.col|) for each box
+manhattanDistance(state) = min over all permutations σ of Σ |box[i].row - goal[σ(i)].row| + |box[i].col - goal[σ(i)].col|
 ```
+
+When box count ≠ goal count (invalid puzzle), falls back to greedy per-box minimum.
 
 **Pattern database penalty**: Detects common deadlock patterns in the current state:
 - Corner-box stuck (box pushed into a non-goal corner)
@@ -257,20 +268,30 @@ manhattanDistance(state) = Σ min(|box.row - goal.row| + |box.col - goal.col|) f
 
 ### Iterative Deepening Process
 
+IDA* operates at the **push level** rather than the individual move level. Each step is a box push;
+between pushes, the player walks freely via flood-fill to reach the next push position. This
+dramatically reduces the branching factor from ~4^d to O(boxes × 4).
+
 ```
 threshold = heuristic(initialState)
 
-while threshold is not exceeded:
-    result = depthLimitedSearch(initialState, threshold)
+while threshold ≤ 100,000:
+    result = depthLimitedSearch(initialState, pathCost=0, threshold, pathKeys=Set())
 
     if result.foundSolution:
         return solution
 
-    threshold = result.minExceeded  // next threshold
+    threshold = result.minExceeded
 ```
 
 Each iteration increases the threshold to the lowest cost that exceeded the previous threshold,
 ensuring the search explores increasingly deeper paths.
+
+### Cycle Detection
+
+IDA* maintains a `pathKeys` set tracking states on the current search path. If a state is revisited
+at the same or higher cost, the branch is pruned. This prevents infinite loops and exponential
+explosion in Sokoban puzzles where the player can walk freely.
 
 ### Pruning Rules in IDA*
 
@@ -290,10 +311,12 @@ ensuring the search explores increasingly deeper paths.
 | **Optimal** | Yes | Yes | Yes |
 | **Memory budget** | 1,000,000 | 500,000 | O(d) (no limit) |
 | **Best for** | Shallow puzzles | Medium-deep puzzles | Memory-bound puzzles |
+| **Search level** | Move-level | Move-level | Push-level |
 
 For a 10×10 grid with 2 boxes:
 - BFS: ~990,000 states max (within old 1M limit)
 - Bidirectional BFS: ~1,000 states per frontier (dramatic reduction)
+- IDA*: Push-level search with flood-fill reachability; cycle detection prevents explosion
 
 For larger grids or more boxes, the reduction is even more significant.
 
@@ -379,5 +402,5 @@ but fewer unique box configurations.
 
 ---
 
-*Last updated: 2026-12-14 — Updated for bidirectional BFS + IDA* implementation plan.*
+*Last updated: 2026-12-14 — Updated for bidirectional BFS + IDA* implementation (push-level search, un-pushing backward neighbors, optimal assignment Manhattan).*
 

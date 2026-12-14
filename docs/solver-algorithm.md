@@ -170,60 +170,214 @@ Solution = {
 
 If unsolvable, `solved: false`, `moves: []`, `states: []`, `moveCount: 0`.
 
-## Current Limitations & Opportunities for Improvement
+## Bidirectional BFS Algorithm
 
-### 1. Unidirectional BFS — Bidirectional BFS
-The solver explores from the start only. A **bidirectional BFS** (searching from both start and
-goal simultaneously) could cut the effective branching factor from `b^d` to roughly `2 × b^(d/2)`,
-dramatically reducing the state space for deep puzzles. This requires:
-- Defining a "goal state" as a set of box positions (regardless of player position)
-- A reverse-move generator (undoing pushes)
-- Meeting-point detection between the two frontiers
+Bidirectional BFS searches from both the initial state and the goal state simultaneously,
+reducing the effective state space from O(b^d) to approximately O(b^(d/2)).
 
-### 2. Heuristic Search — A* or IDA*
-BFS guarantees optimality but is memory-intensive. **A*** with a Manhattan-distance heuristic
-(sum of minimum distances from each box to its nearest goal) would focus the search toward
-promising states. **IDA*** (Iterative Deepening A*) would reduce memory usage while keeping
-optimality.
+### Forward Search (from initial state)
 
-### 3. Enhanced Stuck Detection
-The current `isInCorner` only detects single-box corners. Additional pruning rules:
+```
+forwardFrontier = Map<canonicalKey, {state, depth, parentKey, moveFromParent}>
+forwardFrontier.set(initialKey, {state: initialState, depth: 0, parentKey: null, moveFromParent: null})
+```
+
+The canonical key includes player position + sorted box positions for full state deduplication.
+
+### Backward Search (from goal state)
+
+```
+backwardFrontier = Map<boxOnlyKey, {state, depth, parentKey, moveFromParent}>
+backwardFrontier.set(goalBoxKey, {state: goalState, depth: 0, parentKey: null, moveFromParent: null})
+```
+
+The box-only key includes only sorted box positions (no player position), since the Sokoban
+goal is defined by box positions alone.
+
+### Alternating Expansion
+
+At each step, expand the frontier with fewer nodes to keep exploration balanced:
+
+```
+while both frontiers non-empty:
+    expand frontier with fewer nodes (1 layer at a time)
+    check for meeting point after each expansion
+```
+
+### Meeting Point Detection
+
+A meeting point is found when a state in one frontier has a matching box configuration in the other:
+
+```
+for each state in forwardFrontier:
+    boxKey = boxOnlyKey(state)
+    if boxKey in backwardFrontier:
+        meetingPoint = {forward: state, backward: backwardFrontier[boxKey]}
+        totalDepth = forward.depth + backward.depth
+        record meetingPoint with minimum totalDepth
+```
+
+### Solution Reconstruction
+
+When a meeting point is found:
+1. Trace forward from initial state through `parentKey` links to the meeting point.
+2. Trace backward from the meeting point to the goal state.
+3. Combine both paths to form the complete solution.
+
+### Memory Budget
+
+- **Maximum states**: 500,000 total (250,000 per frontier).
+- When either frontier exceeds 250,000 states or total exceeds 500,000, stop bidirectional BFS.
+- Trigger IDA* fallback.
+
+## IDA* Fallback Algorithm
+
+When bidirectional BFS exceeds the memory budget, IDA* (Iterative Deepening A*) is used
+from scratch. IDA* trades time for memory, using O(d) space instead of O(b^d).
+
+### Heuristic Function
+
+The heuristic combines Manhattan distance with pattern database penalties:
+
+```
+heuristic(state) = manhattanDistance(state) + patternPenalty(state)
+```
+
+**Manhattan distance**: For each box, compute the minimum Manhattan distance to any box goal
+position. Sum across all boxes.
+
+```
+manhattanDistance(state) = Σ min(|box.row - goal.row| + |box.col - goal.col|) for each box
+```
+
+**Pattern database penalty**: Detects common deadlock patterns in the current state:
+- Corner-box stuck (box pushed into a non-goal corner)
+- Double-box corridor (two adjacent boxes in a corridor end)
+- Wall-chain (boxes pushed along a wall with no perpendicular escape)
+
+### Iterative Deepening Process
+
+```
+threshold = heuristic(initialState)
+
+while threshold is not exceeded:
+    result = depthLimitedSearch(initialState, threshold)
+
+    if result.foundSolution:
+        return solution
+
+    threshold = result.minExceeded  // next threshold
+```
+
+Each iteration increases the threshold to the lowest cost that exceeded the previous threshold,
+ensuring the search explores increasingly deeper paths.
+
+### Pruning Rules in IDA*
+
+- **Corner-box stuck**: Same as BFS `isInCorner` check.
+- **Pattern DB deadlock**: When a pushed box matches a pattern DB entry, add penalty to heuristic.
+  If heuristic + pathCost > threshold, prune the branch.
+- **Box pushed off-grid**: Standard bounds check.
+- **Box pushed into wall**: Standard wall check.
+- **Box pushed into another box**: Standard collision check.
+
+## Complexity Comparison
+
+| Metric | BFS (old) | Bidirectional BFS | IDA* (fallback) |
+|--------|-----------|-------------------|-----------------|
+| **Time** | O(b^d) | ~O(b^(d/2)) | O(b^d) worst case |
+| **Space** | O(b^d) | O(b^(d/2)) | O(d) |
+| **Optimal** | Yes | Yes | Yes |
+| **Memory budget** | 1,000,000 | 500,000 | O(d) (no limit) |
+| **Best for** | Shallow puzzles | Medium-deep puzzles | Memory-bound puzzles |
+
+For a 10×10 grid with 2 boxes:
+- BFS: ~990,000 states max (within old 1M limit)
+- Bidirectional BFS: ~1,000 states per frontier (dramatic reduction)
+
+For larger grids or more boxes, the reduction is even more significant.
+
+## Data Flow
+
+```
+Main Thread                    Web Worker
+─────────────                  ────────────
+solvePuzzle(layout)
+    │
+    ▼
+postMessage({ type: 'solve-request', payload })
+    │                                │
+    │                        ┌─────────────────────┐
+    │                        │  Bidirectional BFS   │
+    │                        │  (primary, 500K limit)│
+    │                        └─────────────────────┘
+    │                                │
+    │                        ┌─────────────────────┐
+    │                        │  IDA* fallback       │
+    │                        │  (if BFS exceeds     │
+    │                        │   500K states)       │
+    │                        └─────────────────────┘
+    │                                │
+    │                        postMessage({ type: 'solve-result', payload })
+    │                                │
+    ▼                                │
+handle solve-result                (worker dies after result)
+```
+
+**No interface contract changes**: The `solvePuzzle` function signature and return type remain
+identical. The worker's postMessage protocol is unchanged.
+
+## Output
+
+The solver returns a `Solution` object (unchanged):
+
+```
+Solution = {
+  layoutId: string,
+  moves: Move[],           // ordered list of moves from initial to final
+  moveCount: number,       // total moves
+  states: GameState[],     // full state sequence (initial → final)
+  solved: boolean,
+  searchedStates: number   // how many states were explored
+}
+```
+
+If unsolvable, `solved: false`, `moves: []`, `states: []`, `moveCount: 0`.
+
+## Future Optimizations
+
+### 1. Enhanced Stuck Detection
+Additional pruning rules beyond corner-box detection:
 - **Double-box corridor detection**: Two boxes adjacent in a corridor where both are against walls
   on their outer sides.
 - **Wall-adjacency chains**: Boxes pushed along a wall where no box has a perpendicular escape.
 - **Deadlock detection tables**: Pre-compute common deadlock patterns (e.g., two boxes forming an
   L-shape in a corner).
 
-### 4. State Encoding Optimization
+### 2. State Encoding Optimization
 The canonical key is a string built from concatenation. For large state spaces, consider:
 - **Integer-based encoding**: Pack row/col into bit fields (e.g., 6 bits per coordinate) for a
   fixed-length integer key.
 - **Polynomial rolling hash**: Compute a single hash value for the sorted box positions.
 - This would reduce `Map` memory overhead and improve cache locality.
 
-### 5. Worker Lifecycle
+### 3. Worker Lifecycle
 The worker is created fresh for each solve request and dies after returning. Consider:
 - **Worker pooling**: Keep workers alive and reuse them for subsequent solves.
 - **Shared worker**: Allow multiple tabs/frames to share a single worker instance.
 
-### 6. Parallel BFS
+### 4. Parallel BFS
 For very large puzzles, the BFS frontier could be split across multiple workers, each exploring
 a different set of initial moves. Coordination requires a shared `visited` set (e.g., via
 `SharedArrayBuffer` or message passing).
 
-### 7. Iterative Deepening
-Replace BFS with **IDA*** to avoid storing all visited states. This trades time for memory:
-- First pass: depth-limited search with cost threshold = heuristic(initial state)
-- Each iteration: increase threshold to the lowest cost that exceeded the previous threshold
-- Memory: O(d) instead of O(b^d)
-
-### 8. Box-Only State Space (Player Position Irrelevance)
+### 5. Box-Only State Space (Player Position Irrelevance)
 In Sokoban, the player position is critical for determining reachability, but the **box configuration
-alone** defines the puzzle topology. If two states share the same box configuration, the player
-position determines which boxes can be pushed next. A **box-configuration-only** search with
-reachability checks (flood-fill from player to push positions) could reduce state space for puzzles
-with many boxes but fewer unique box configurations.
+alone** defines the puzzle topology. A **box-configuration-only** search with reachability checks
+(flood-fill from player to push positions) could reduce state space for puzzles with many boxes
+but fewer unique box configurations.
 
 ---
 
-*Last updated: 2026-12-14 — Documented for evaluation of improvement opportunities.*
+*Last updated: 2026-12-14 — Updated for bidirectional BFS + IDA* implementation plan.*
+

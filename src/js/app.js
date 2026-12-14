@@ -235,23 +235,23 @@ function handleGridKeydown(e) {
 /**
  * Handle submit — send layout to solver worker.
  */
-function handleSubmit() {
+async function handleSubmit() {
   if (!gridBuilder.layout.playerStart || gridBuilder.layout.boxStarts.length === 0) return;
 
   const layout = gridBuilder.getLayout();
 
   // Initialize worker if needed
   if (!solverWorker) {
-    const workerUrl = new URL('../worker/solver-worker.js', import.meta.url);
-    console.log('🔍 handleSubmit — resolved worker URL:', workerUrl.href);
-
+    // Use Vite's ?worker import to ensure the worker is properly emitted as a separate asset in production builds.
+    // Without this, the relative URL '../worker/solver-worker.js' resolves to a non-existent path in the production output
+    // (where the worker file is bundled inline or dropped), causing the Worker constructor to throw.
     try {
-      solverWorker = new Worker(workerUrl, { type: 'module' });
+      const workerModule = await import('../worker/solver-worker.js?worker');
+      solverWorker = new workerModule.default();
       solverWorker.onmessage = handleSolveResult;
       solverWorker.onerror = handleSolveError;
-      console.log('✅ Worker created successfully');
     } catch (e) {
-      console.error('❌ Worker creation failed:', e);
+      console.error('❌ Failed to create solver worker:', e);
       solutionStatus.textContent = '❌ Worker error: ' + e.message;
       solutionStats.textContent = '';
       solutionRenderer.clear();

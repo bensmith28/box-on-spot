@@ -235,17 +235,29 @@ function handleGridKeydown(e) {
 /**
  * Handle submit — send layout to solver worker.
  */
-function handleSubmit() {
+async function handleSubmit() {
   if (!gridBuilder.layout.playerStart || gridBuilder.layout.boxStarts.length === 0) return;
 
   const layout = gridBuilder.getLayout();
 
   // Initialize worker if needed
   if (!solverWorker) {
-    const workerUrl = new URL('../worker/solver-worker.js', import.meta.url);
-    solverWorker = new Worker(workerUrl, { type: 'module' });
-    solverWorker.onmessage = handleSolveResult;
-    solverWorker.onerror = handleSolveError;
+    // Use Vite's ?worker import to ensure the worker is properly emitted as a separate asset in production builds.
+    // Without this, the relative URL '../worker/solver-worker.js' resolves to a non-existent path in the production output
+    // (where the worker file is bundled inline or dropped), causing the Worker constructor to throw.
+    try {
+      const workerModule = await import('../worker/solver-worker.js?worker');
+      solverWorker = new workerModule.default();
+      solverWorker.onmessage = handleSolveResult;
+      solverWorker.onerror = handleSolveError;
+    } catch (e) {
+      console.error('❌ Failed to create solver worker:', e);
+      solutionStatus.textContent = '❌ Worker error: ' + e.message;
+      solutionStats.textContent = '';
+      solutionRenderer.clear();
+      disablePlaybackControls();
+      return;
+    }
   }
 
   // Clear stale solution display from any previous solve
@@ -314,8 +326,15 @@ function handleSolveResult(event) {
  * @param {ErrorEvent} error
  */
 function handleSolveError(error) {
+  console.error('❌ Worker error event:', {
+    filename: error.filename,
+    message: error.message,
+    lineno: error.lineno,
+    colno: error.colno,
+    stack: error.stack,
+  });
   solutionStatus.textContent = '❌ Solver error';
-  solutionStats.textContent = error.message;
+  solutionStats.textContent = `${error.message} (${error.filename || 'unknown'}:${error.lineno})`;
   solutionRenderer.clear();
   disablePlaybackControls();
 }

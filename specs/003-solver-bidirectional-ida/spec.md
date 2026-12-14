@@ -8,11 +8,21 @@
 
 **Input**: User description: "I would like to update the solving algorithm with the first two areas: Bidirectional BFS and IDA"
 
+## Clarifications
+
+### Session 2026-12-14
+
+- Q: Which algorithm approach should be the primary optimization strategy — implementing both bidirectional BFS and IDA* together, or choosing one as the main algorithm with the other as a fallback? → A: Bidirectional BFS as primary, IDA* as fallback for memory-bound cases.
+- Q: For the IDA* fallback, which heuristic function should guide the search — Manhattan distance, a pattern database, or a combination of both? → A: Combination of Manhattan distance + pattern database for deadlock patterns.
+- Q: What is the maximum memory budget for the solver on the target platform — specifically, how many search states should the bidirectional BFS be allowed to store before triggering the IDA* fallback? → A: 500,000 states total (250,000 per frontier).
+- Q: On which target platforms must the solver operate — is mobile browser support required, or is desktop browser sufficient for the initial release? → A: Both mobile and desktop browsers (mobile-first design).
+- Q: When the bidirectional BFS memory budget is exceeded and the solver falls back to IDA*, should the IDA* search restart from the initial state from scratch, or should it use any partial information gathered during the bidirectional BFS search? → A: Restart IDA* from scratch (clean slate).
+
 ## User Scenarios & Testing
 
 ### User Story 1 — Create a complex puzzle and get a solution quickly (Priority: P1)
 
-A user designs a puzzle with multiple boxes and a moderately complex layout. They tap "Solve" and want to see a solution returned in a reasonable time, rather than waiting for the BFS to exhaust the 1,000,000-state limit and fail.
+A user designs a puzzle with multiple boxes and a moderately complex layout. They tap "Solve" and want to see a solution returned in a reasonable time, rather than waiting for the BFS to exhaust the state limit and fail.
 
 **Why this priority**: The core value proposition of the application is solving puzzles. If the solver fails or is too slow, the primary user experience breaks.
 
@@ -62,6 +72,7 @@ The user cares about getting the shortest possible solution. BFS guarantees opti
 - How does the system handle a puzzle with zero boxes? It should return immediately as trivially solved.
 - What if the puzzle grid is extremely large (e.g., 50×50) with few boxes? The algorithm should not waste time exploring unreachable areas.
 - How does the solver behave when the start and goal states share no reachable box configurations? It should detect this and report unsolvable.
+- What happens when the bidirectional BFS memory budget (500,000 states) is exceeded? The solver falls back to IDA* from scratch (no partial state transfer).
 
 ## Requirements
 
@@ -71,9 +82,14 @@ The user cares about getting the shortest possible solution. BFS guarantees opti
 - **FR-002**: The solver MUST correctly detect and report unsolvable puzzles without exhausting the previous 1,000,000-state limit.
 - **FR-003**: Users MUST be able to solve puzzles that previously exceeded the state limit and returned "unsolvable."
 - **FR-004**: The solver MUST return the same optimal move count as the current BFS solver for all puzzles the current solver can solve.
-- **FR-005**: The solver MUST complete within 10 seconds for puzzles with up to 4 boxes on a 15×15 grid.
+- **FR-005**: The solver MUST complete within 10 seconds for puzzles with up to 4 boxes on a 15×15 grid on both mobile and desktop browsers.
 - **FR-006**: The solver MUST preserve the existing corner-box stuck detection as a pruning rule.
 - **FR-007**: The solver MUST maintain the existing interface contract with the UI layer so no changes are required in the application's display or state management code.
+- **FR-008**: The solver MUST use bidirectional BFS as the primary search algorithm.
+- **FR-009**: The solver MUST fall back to IDA* when bidirectional BFS exceeds 500,000 total states (250,000 per frontier).
+- **FR-010**: The IDA* fallback MUST use a heuristic combining Manhattan distance with pattern database entries for common deadlock patterns.
+- **FR-011**: The solver MUST operate correctly on both mobile and desktop browsers, with memory budget designed for mobile-first constraints.
+- **FR-012**: When the bidirectional BFS memory budget is exceeded, the solver MUST restart the search from the initial state using IDA* (no partial state or heuristic data transferred from bidirectional BFS).
 
 ### Key Entities
 
@@ -97,3 +113,4 @@ The user cares about getting the shortest possible solution. BFS guarantees opti
 - The existing corner-box stuck detection heuristic is retained as a baseline pruning rule; additional heuristics may be added as part of the implementation.
 - The interface contract between the computation layer and the UI layer remains unchanged so that the UI layer requires no modifications.
 - "IDA" refers to Iterative Deepening A* (IDA*), which combines iterative deepening with A* search using a heuristic function.
+- Mobile browsers have lower memory budgets than desktop browsers; the 500,000-state budget is designed to fit within mobile Web Worker memory limits.

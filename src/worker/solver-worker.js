@@ -26,7 +26,7 @@ self.onmessage = function (event) {
         boxEnds,
       });
 
-      // Run the solver
+      // Run the solver (now uses bidirectional BFS with IDA* fallback)
       const solution = solvePuzzle(layout);
 
       // Send result back
